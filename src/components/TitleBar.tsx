@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { FolderOpen, Minus, Square, Copy, X, ArrowDownToLine } from "lucide-react";
+import pkg from "../../package.json";
 
 interface TitleBarProps {
   repoPath: string | null;
@@ -9,6 +11,11 @@ interface TitleBarProps {
 
 export function TitleBar({ repoPath, onRevealRepo }: TitleBarProps) {
   const [maximized, setMaximized] = useState(false);
+  const [appVersion, setAppVersion] = useState<string>(pkg.version);
+
+  useEffect(() => {
+    void getVersion().then(setAppVersion).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const win = getCurrentWindow();
@@ -53,6 +60,12 @@ export function TitleBar({ repoPath, onRevealRepo }: TitleBarProps) {
           className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
         >
           软件仓库
+        </span>
+        <span
+          data-tauri-drag-region
+          className="tabular-nums rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10.5px] font-semibold leading-none text-[var(--accent)]"
+        >
+          V{appVersion}
         </span>
         {shortRepo && (
           <button

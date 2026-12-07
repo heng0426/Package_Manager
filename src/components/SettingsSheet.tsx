@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import { motion } from "motion/react";
 import { FolderOpen, X } from "lucide-react";
+import pkg from "../../package.json";
 import { pickFolder } from "../lib/tauri";
 import type { AppConfig, ArchiveAction, ThemeMode } from "../types";
 
@@ -18,6 +21,11 @@ export function SettingsSheet({
   onSwitchRepo,
   onUpdateConfig,
 }: SettingsSheetProps) {
+  const [appVersion, setAppVersion] = useState<string>(pkg.version);
+
+  useEffect(() => {
+    void getVersion().then(setAppVersion).catch(() => {});
+  }, []);
   const handlePickRepo = async () => {
     const picked = await pickFolder("选择软件仓库根目录", repoPath);
     if (picked) onSwitchRepo(picked);
@@ -162,6 +170,12 @@ export function SettingsSheet({
                 </button>
               ))}
             </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-[var(--hairline)] pt-3 text-[12px] text-[var(--text-tertiary)]">
+            <span>Package Manager</span>
+            <span className="tabular-nums font-semibold text-[var(--text-secondary)]">
+              V{appVersion}
+            </span>
           </div>
         </div>
       </motion.div>

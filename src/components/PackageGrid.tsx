@@ -81,35 +81,35 @@ export function PackageGrid({
             </div>
 
             {/* Bottom Meta + Hover Actions */}
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2.5">
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`rounded-[6px] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${
-                    pkg.kind === "archive"
-                      ? "bg-[var(--orange-soft)] text-[var(--orange)]"
-                      : pkg.kind === "registry"
-                        ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                        : "bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)]"
-                  }`}
-                >
-                  {kindLabel(pkg.extension)}
-                </span>
-
-                <span className="tabular-nums text-[11px] font-medium text-[var(--text-tertiary)]">
-                  {formatSize(pkg.sizeBytes)}
-                </span>
-
-                {hasSilent && (
+            <div className="mt-3 border-t border-[var(--hairline)] pt-2.5">
+              <div className="relative flex h-6 items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
                   <span
-                    title={`静默参数: ${ov.silentArgs}`}
-                    className="rounded-[5px] bg-[var(--accent-soft)] px-1 py-0.5 text-[10px] font-semibold text-[var(--accent)]"
+                    className={`shrink-0 rounded-[6px] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${
+                      pkg.kind === "archive"
+                        ? "bg-[var(--orange-soft)] text-[var(--orange)]"
+                        : pkg.kind === "registry"
+                          ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                          : "bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)]"
+                    }`}
                   >
-                    静默
+                    {kindLabel(pkg.extension)}
                   </span>
-                )}
-              </div>
 
-              <div className="flex items-center gap-1">
+                  <span className="shrink-0 tabular-nums text-[11px] font-medium text-[var(--text-tertiary)]">
+                    {formatSize(pkg.sizeBytes)}
+                  </span>
+
+                  {hasSilent && (
+                    <span
+                      title={`静默参数: ${ov.silentArgs}`}
+                      className="shrink-0 rounded-[5px] bg-[var(--accent-soft)] px-1 py-0.5 text-[10px] font-semibold text-[var(--accent)]"
+                    >
+                      静默
+                    </span>
+                  )}
+                </div>
+
                 {pkg.installed && (
                   <span
                     title={
@@ -117,14 +117,14 @@ export function PackageGrid({
                         ? `已安装 ${pkg.installedVersion}`
                         : "当前系统已安装"
                     }
-                    className="flex items-center gap-1 rounded-full bg-[var(--green-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--green)] group-hover:hidden"
+                    className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--green-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--green)] transition-opacity duration-150 group-hover:pointer-events-none group-hover:opacity-0"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-[var(--green)]" />
                     已装
                   </span>
                 )}
 
-                <div className="hidden items-center gap-1 group-hover:flex">
+                <div className="pointer-events-none absolute right-0 flex items-center gap-1 bg-[var(--bg-surface)] pl-1.5 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
                   <button
                     type="button"
                     onClick={(e) => {
