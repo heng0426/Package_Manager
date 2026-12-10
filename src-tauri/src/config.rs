@@ -49,9 +49,30 @@ fn hide_directory_on_windows(path: &Path) {
 #[cfg(not(windows))]
 fn hide_directory_on_windows(_path: &Path) {}
 
+#[cfg(windows)]
+fn documents_dir() -> Option<PathBuf> {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{FOLDERID_Documents, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+
+    unsafe {
+        let ptr = SHGetKnownFolderPath(&FOLDERID_Documents, KF_FLAG_DEFAULT, None).ok()?;
+        let wide = ptr.as_wide();
+        let path = PathBuf::from(OsString::from_wide(wide));
+        CoTaskMemFree(Some(ptr.0 as *const _));
+        Some(path)
+    }
+}
+
+#[cfg(not(windows))]
+fn documents_dir() -> Option<PathBuf> {
+    std::env::var_os("HOME").map(|dir| PathBuf::from(dir).join("Documents"))
+}
+
 fn pointer_file_path() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|dir| {
-        PathBuf::from(dir)
+    documents_dir().map(|dir| {
+        dir.join("HengSwDoc")
             .join("PackageManager")
             .join("last_repo.txt")
     })
@@ -109,7 +130,7 @@ fn looks_like_repo_dir(dir: &Path) -> bool {
 
 /// Auto-detect repository root:
 /// 1. Executable directory if it already looks like a software repo (portable deployment).
-/// 2. Saved last-opened repo path in %LOCALAPPDATA%.
+/// 2. Saved last-opened repo path in Documents\HengSwDoc\PackageManager\last_repo.txt.
 /// 3. Default E:\软件仓库 if present.
 pub fn detect_repo_root() -> Option<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
@@ -151,4 +172,23 @@ pub fn save_config(repo_root: &Path, config: &AppConfig) -> Result<(), String> {
     fs::write(&tmp, json).map_err(|e| format!("写入临时配置失败: {e}"))?;
     fs::rename(&tmp, &path).map_err(|e| format!("保存配置失败: {e}"))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_pointer_file_path_under_documents_hengswdoc() {
+        let docs = documents_dir().expect("documents_dir should resolve");
+        assert!(docs.is_dir(), "resolved documents dir should exist: {docs:?}");
+        let pointer = pointer_file_path().expect("pointer_file_path should resolve");
+        assert_eq!(
+            pointer,
+            docs.join("HengSwDoc")
+                .join("PackageManager")
+                .join("last_repo.txt")
+        );
+        println!("pointer_file_path = {}", pointer.display());
+    }
 }
