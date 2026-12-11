@@ -124,7 +124,7 @@ export function PackageGrid({
                   </span>
                 )}
 
-                <div className="pointer-events-none absolute right-0 flex items-center gap-1 bg-[var(--bg-surface)] pl-1.5 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
+                <div className="pointer-events-none absolute right-0 flex items-center gap-1 rounded-full bg-transparent pl-1.5 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
                   <button
                     type="button"
                     onClick={(e) => {

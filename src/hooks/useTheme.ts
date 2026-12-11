@@ -20,6 +20,7 @@ export function useTheme(mode: ThemeMode) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolved;
+    document.documentElement.classList.toggle("dark", resolved === "dark");
   }, [resolved]);
 
   return resolved;

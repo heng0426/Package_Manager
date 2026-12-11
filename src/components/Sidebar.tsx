@@ -16,6 +16,11 @@ import {
   Sun,
   Wrench,
 } from "lucide-react";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+} from "@/components/liquid-glass/glass-button-group";
 import type { CategoryInfo, DeployProfile, NavTarget } from "../types";
 
 interface SidebarProps {
@@ -67,10 +72,10 @@ export function Sidebar({
   };
 
   const itemClass = (active: boolean) =>
-    `group flex w-full items-center justify-between rounded-[10px] px-2.5 py-[7px] text-[13px] font-medium transition-all duration-150 ${
+    `group flex w-full items-center justify-between rounded-[11px] px-2.5 py-[7px] text-[13px] font-medium transition-all duration-150 ${
       active
         ? "bg-[var(--accent)] text-white shadow-[0_2px_8px_rgba(0,122,255,0.28)]"
-        : "text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)]/75"
+        : "text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)]"
     }`;
 
   return (
@@ -270,34 +275,36 @@ export function Sidebar({
       </div>
 
       {/* Bottom Compact Utility Bar */}
-      <div className="flex items-center justify-between border-t border-[var(--hairline)] px-3 py-2.5">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
+      <div className="flex items-center justify-between gap-2 border-t border-[var(--hairline)] px-3 py-2.5">
+        <GlassButtonGroup size="sm" material="clear" aria-label="快捷工具">
+          <GlassButtonGroupItem
             onClick={onToggleTheme}
             title={resolvedTheme === "dark" ? "切换浅色" : "切换深色"}
-            className="flex h-8 w-8 items-center justify-center rounded-[9px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-secondary)] hover:text-[var(--text-primary)]"
+            aria-label={resolvedTheme === "dark" ? "切换浅色" : "切换深色"}
+            className="px-2.5"
           >
-            {resolvedTheme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
-          <button
-            type="button"
+            {resolvedTheme === "dark" ? <Sun /> : <Moon />}
+          </GlassButtonGroupItem>
+          <GlassButtonGroupItem
             onClick={onRefresh}
             title="重新扫描仓库与已装状态"
-            className="flex h-8 w-8 items-center justify-center rounded-[9px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-secondary)] hover:text-[var(--text-primary)]"
+            aria-label="重新扫描仓库与已装状态"
+            className="px-2.5"
           >
-            <RefreshCw size={15} />
-          </button>
-        </div>
+            <RefreshCw />
+          </GlassButtonGroupItem>
+        </GlassButtonGroup>
 
-        <button
-          type="button"
+        <GlassButton
+          size="sm"
+          material="clear"
           onClick={onOpenSettings}
-          className="flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-secondary)] hover:text-[var(--text-primary)]"
+          icon={<Settings />}
+          iconPosition="start"
+          className="px-3!"
         >
-          <Settings size={14} />
-          <span>设置</span>
-        </button>
+          设置
+        </GlassButton>
       </div>
     </aside>
   );

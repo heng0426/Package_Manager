@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import {
   Briefcase,
   Check,
@@ -10,33 +9,60 @@ import {
   Rocket,
   Sparkles,
   Wrench,
-  X,
 } from "lucide-react";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from "@/components/liquid-glass/glass-dialog";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import type { DeployProfile } from "../types";
 
 const ICONS = [
-  { key: "sparkles", Comp: Sparkles },
-  { key: "rocket", Comp: Rocket },
-  { key: "code", Comp: Code2 },
-  { key: "briefcase", Comp: Briefcase },
-  { key: "image", Comp: Image },
-  { key: "gamepad", Comp: Gamepad2 },
-  { key: "wrench", Comp: Wrench },
-];
+  { key: "sparkles", label: "星光", Comp: Sparkles },
+  { key: "rocket", label: "火箭", Comp: Rocket },
+  { key: "code", label: "代码", Comp: Code2 },
+  { key: "briefcase", label: "办公", Comp: Briefcase },
+  { key: "image", label: "影像", Comp: Image },
+  { key: "gamepad", label: "游戏", Comp: Gamepad2 },
+  { key: "wrench", label: "工具", Comp: Wrench },
+] as const;
 
 interface ProfileEditorModalProps {
-  initial?: DeployProfile;
+  target: DeployProfile | "new" | null;
   onClose: () => void;
   onSave: (name: string, icon: string) => void;
 }
 
 export function ProfileEditorModal({
-  initial,
+  target,
   onClose,
   onSave,
 }: ProfileEditorModalProps) {
-  const [name, setName] = useState(initial?.name ?? "");
-  const [icon, setIcon] = useState(initial?.icon ?? "sparkles");
+  const [name, setName] = useState("");
+  const [icon, setIcon] = useState("sparkles");
+  const lastIsEditRef = useRef(false);
+
+  if (target !== null) {
+    lastIsEditRef.current = target !== "new";
+  }
+
+  useEffect(() => {
+    if (target === "new") {
+      setName("");
+      setIcon("sparkles");
+    } else if (target) {
+      setName(target.name);
+      setIcon(target.icon || "sparkles");
+    }
+  }, [target]);
+
+  const isEdit = target ? target !== "new" : lastIsEditRef.current;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,94 +73,75 @@ export function ProfileEditorModal({
   };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[4px]"
+    <GlassDialog
+      open={Boolean(target)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <motion.form
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 420, damping: 32 }}
-        onSubmit={submit}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[380px] overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--bg-surface)]"
-        style={{ boxShadow: "var(--shadow-float)" }}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-4">
-          <h3 className="m-0 text-[15px] font-semibold text-[var(--text-primary)]">
-            {initial ? "编辑装机方案" : "新建装机方案"}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)]"
-          >
-            <X size={14} />
-          </button>
-        </div>
+      <GlassDialogContent>
+        <GlassDialogTitle>
+          {isEdit ? "编辑装机方案" : "新建装机方案"}
+        </GlassDialogTitle>
+        <GlassDialogDescription>
+          配置装机方案名称与图标，方便按顺序批量部署软件。
+        </GlassDialogDescription>
 
-        <div className="space-y-4 p-5">
+        <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[var(--text-secondary)]">
+            <label className="mb-1.5 block text-[12px] font-semibold opacity-70">
               方案名称
             </label>
-            <input
+            <GlassInput
               autoFocus
-              type="text"
+              size="sm"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onValueChange={setName}
               placeholder="如：重装必装、开发环境"
-              className="h-9 w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+              clearLabel="清空名称"
+              aria-label="方案名称"
+              className="w-full"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[var(--text-secondary)]">
+            <label className="mb-1.5 block text-[12px] font-semibold opacity-70">
               图标
             </label>
-            <div className="flex items-center gap-2">
-              {ICONS.map(({ key, Comp }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setIcon(key)}
-                  className={`flex h-9 w-9 items-center justify-center rounded-[10px] transition-all ${
-                    icon === key
-                      ? "bg-[var(--accent)] text-white shadow-sm"
-                      : "bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <Comp size={16} />
-                </button>
-              ))}
-            </div>
+            <GlassTabs<string>
+              aria-label="方案图标"
+              size="md"
+              value={icon}
+              onValueChange={setIcon}
+              highlightClassName="bg-white dark:bg-[#232A38]"
+              options={ICONS.map(({ key, label, Comp }) => ({
+                value: key,
+                label: "",
+                icon: <Comp />,
+                "aria-label": label,
+              }))}
+            />
           </div>
-        </div>
 
-        <div className="flex justify-end gap-2 border-t border-[var(--hairline)] px-5 py-3.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-8 rounded-[10px] bg-[var(--bg-surface-secondary)] px-4 text-[13px] font-medium text-[var(--text-primary)]"
-          >
-            取消
-          </button>
-          <button
-            type="submit"
-            disabled={!name.trim()}
-            className="h-8 rounded-[10px] bg-[var(--accent)] px-4 text-[13px] font-semibold text-white disabled:opacity-40"
-          >
-            {initial ? "保存" : "创建"}
-          </button>
-        </div>
-      </motion.form>
-    </div>
+          <GlassDialogFooter>
+            <GlassDialogClose>取消</GlassDialogClose>
+            <GlassDialogClose
+              type="submit"
+              variant="solid"
+              disabled={!name.trim()}
+            >
+              {isEdit ? "保存" : "创建"}
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </form>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }
 
 interface AddToProfileModalProps {
   profiles: DeployProfile[];
-  packageIds: string[];
+  packageIds: string[] | null;
   onClose: () => void;
   onAddToExisting: (profileId: string, packageIds: string[]) => void;
   onCreateAndAdd: (name: string, packageIds: string[]) => void;
@@ -148,83 +155,86 @@ export function AddToProfileModal({
   onCreateAndAdd,
 }: AddToProfileModalProps) {
   const [newName, setNewName] = useState("");
+  const lastIdsRef = useRef<string[]>([]);
+  if (packageIds) lastIdsRef.current = packageIds;
+
+  useEffect(() => {
+    if (packageIds) setNewName("");
+  }, [packageIds]);
+
+  const activeIds = packageIds ?? lastIdsRef.current;
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[4px]"
+    <GlassDialog
+      open={Boolean(packageIds)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <motion.div
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 420, damping: 32 }}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[380px] overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--bg-surface)]"
-        style={{ boxShadow: "var(--shadow-float)" }}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-4">
-          <h3 className="m-0 text-[15px] font-semibold text-[var(--text-primary)]">
-            加入装机方案（{packageIds.length} 项）
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)]"
-          >
-            <X size={14} />
-          </button>
-        </div>
+      <GlassDialogContent>
+        <GlassDialogTitle>
+          加入装机方案（{activeIds.length} 项）
+        </GlassDialogTitle>
+        <GlassDialogDescription>
+          选择已有装机方案，或直接创建新方案并加入所选软件。
+        </GlassDialogDescription>
 
-        <div className="max-h-64 space-y-1.5 overflow-y-auto p-4">
+        <div className="mt-3 min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
           {profiles.map((p) => {
-            const alreadyAll = packageIds.every((id) => p.items.includes(id));
+            const alreadyAll =
+              activeIds.length > 0 &&
+              activeIds.every((id) => p.items.includes(id));
             return (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => {
-                  onAddToExisting(p.id, packageIds);
+                  onAddToExisting(p.id, activeIds);
                   onClose();
                 }}
-                className="flex w-full items-center justify-between rounded-[12px] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--accent-soft)]"
+                className="flex w-full items-center justify-between rounded-[12px] bg-black/5 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--accent-soft)] dark:bg-white/6"
               >
-                <span className="text-[13px] font-semibold text-[var(--text-primary)]">
-                  {p.name}
-                </span>
-                <span className="flex items-center gap-1.5 tabular-nums text-[12px] text-[var(--text-tertiary)]">
+                <span className="text-[13px] font-semibold">{p.name}</span>
+                <span className="flex items-center gap-1.5 tabular-nums text-[12px] opacity-65">
                   {alreadyAll && <Check size={14} className="text-[var(--green)]" />}
                   {p.items.length} 项
                 </span>
               </button>
             );
           })}
-
-          <div className="pt-2">
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="或输入新方案名称"
-                className="h-9 flex-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
-              />
-              <button
-                type="button"
-                disabled={!newName.trim()}
-                onClick={() => {
-                  if (!newName.trim()) return;
-                  onCreateAndAdd(newName.trim(), packageIds);
-                  onClose();
-                }}
-                className="flex h-9 items-center gap-1 rounded-[10px] bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-white disabled:opacity-40"
-              >
-                <Plus size={14} />
-                <span>新建</span>
-              </button>
-            </div>
-          </div>
         </div>
-      </motion.div>
-    </div>
+
+        <div className="mt-3 flex items-center gap-2 pt-1">
+          <GlassInput
+            size="sm"
+            value={newName}
+            onValueChange={setNewName}
+            placeholder="或输入新方案名称"
+            clearLabel="清空"
+            aria-label="新方案名称"
+            className="min-w-0 flex-1"
+          />
+          <GlassButton
+            size="sm"
+            material="tinted"
+            disabled={!newName.trim()}
+            onClick={() => {
+              if (!newName.trim()) return;
+              onCreateAndAdd(newName.trim(), activeIds);
+              onClose();
+            }}
+            icon={<Plus />}
+            iconPosition="start"
+            className="bg-[#007AFF] text-white dark:bg-[#0A84FF]"
+          >
+            新建
+          </GlassButton>
+        </div>
+
+        <GlassDialogFooter>
+          <GlassDialogClose>取消</GlassDialogClose>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

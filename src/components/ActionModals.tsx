@@ -1,91 +1,90 @@
-import { useState } from "react";
-import { motion } from "motion/react";
-import { Folder, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Folder } from "lucide-react";
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from "@/components/liquid-glass/glass-dialog";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
 import type { CategoryInfo, PackageItem } from "../types";
 
 interface RenameModalProps {
-  pkg: PackageItem;
+  pkg: PackageItem | null;
   onClose: () => void;
-  onConfirm: (newName: string) => void;
+  onConfirm: (pkg: PackageItem, newName: string) => void;
 }
 
 export function RenameModal({ pkg, onClose, onConfirm }: RenameModalProps) {
-  const [name, setName] = useState(pkg.fileName);
+  const [name, setName] = useState("");
+  const lastPkgRef = useRef<PackageItem | null>(null);
+  if (pkg) lastPkgRef.current = pkg;
+
+  useEffect(() => {
+    if (pkg) setName(pkg.fileName);
+  }, [pkg]);
+
+  const activePkg = pkg ?? lastPkgRef.current;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!activePkg) return;
     const trimmed = name.trim();
-    if (!trimmed || trimmed === pkg.fileName) {
+    if (!trimmed || trimmed === activePkg.fileName) {
       onClose();
       return;
     }
-    onConfirm(trimmed);
+    onConfirm(activePkg, trimmed);
     onClose();
   };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[4px]"
+    <GlassDialog
+      open={Boolean(pkg)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <motion.form
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 420, damping: 32 }}
-        onSubmit={handleSubmit}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[380px] overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--bg-surface)]"
-        style={{ boxShadow: "var(--shadow-float)" }}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-4">
-          <h3 className="m-0 text-[15px] font-semibold text-[var(--text-primary)]">
-            重命名文件
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)]"
-          >
-            <X size={14} />
-          </button>
-        </div>
+      <GlassDialogContent>
+        <GlassDialogTitle>重命名文件</GlassDialogTitle>
+        <GlassDialogDescription className="truncate">
+          {activePkg?.fileName}
+        </GlassDialogDescription>
 
-        <div className="p-5">
-          <input
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
+          <GlassInput
             autoFocus
-            type="text"
+            size="sm"
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="h-9 w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+            onValueChange={setName}
+            clearLabel="清空文件名"
+            aria-label="新文件名"
+            className="w-full"
           />
-        </div>
 
-        <div className="flex justify-end gap-2 border-t border-[var(--hairline)] px-5 py-3.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-8 rounded-[10px] bg-[var(--bg-surface-secondary)] px-4 text-[13px] font-medium text-[var(--text-primary)]"
-          >
-            取消
-          </button>
-          <button
-            type="submit"
-            disabled={!name.trim()}
-            className="h-8 rounded-[10px] bg-[var(--accent)] px-4 text-[13px] font-semibold text-white disabled:opacity-40"
-          >
-            确定
-          </button>
-        </div>
-      </motion.form>
-    </div>
+          <GlassDialogFooter>
+            <GlassDialogClose>取消</GlassDialogClose>
+            <GlassDialogClose
+              type="submit"
+              variant="solid"
+              disabled={!name.trim()}
+            >
+              确定
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </form>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }
 
 interface MoveCategoryModalProps {
-  pkg: PackageItem;
+  pkg: PackageItem | null;
   categories: CategoryInfo[];
   onClose: () => void;
-  onSelectCategory: (categoryId: string) => void;
+  onSelectCategory: (pkg: PackageItem, categoryId: string) => void;
 }
 
 export function MoveCategoryModal({
@@ -94,70 +93,80 @@ export function MoveCategoryModal({
   onClose,
   onSelectCategory,
 }: MoveCategoryModalProps) {
-  return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[4px]"
-    >
-      <motion.div
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 420, damping: 32 }}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[360px] overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--bg-surface)]"
-        style={{ boxShadow: "var(--shadow-float)" }}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-4">
-          <h3 className="m-0 truncate text-[15px] font-semibold text-[var(--text-primary)]">
-            移动到分类
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)]"
-          >
-            <X size={14} />
-          </button>
-        </div>
+  const lastPkgRef = useRef<PackageItem | null>(null);
+  if (pkg) lastPkgRef.current = pkg;
+  const activePkg = pkg ?? lastPkgRef.current;
 
-        <div className="max-h-72 space-y-1 overflow-y-auto p-3.5">
-          {categories
-            .filter((c) => c.id !== pkg.categoryId)
-            .map((cat) => (
+  const targets = activePkg
+    ? categories.filter((c) => c.id !== activePkg.categoryId)
+    : [];
+
+  return (
+    <GlassDialog
+      open={Boolean(pkg)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <GlassDialogContent>
+        <GlassDialogTitle>移动到分类</GlassDialogTitle>
+        <GlassDialogDescription className="truncate">
+          {activePkg?.displayName}
+        </GlassDialogDescription>
+
+        <div className="mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
+          {targets.length === 0 ? (
+            <div className="py-6 text-center text-[13px] opacity-60">
+              暂无其他分类目录
+            </div>
+          ) : (
+            targets.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => {
-                  onSelectCategory(cat.id);
+                  if (!activePkg) return;
+                  onSelectCategory(activePkg, cat.id);
                   onClose();
                 }}
-                className="flex w-full items-center justify-between rounded-[11px] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+                className="flex w-full items-center justify-between rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
               >
                 <span className="flex items-center gap-2.5">
                   <Folder size={15} />
                   <span>{cat.name}</span>
                 </span>
-                <span className="tabular-nums text-[12px] text-[var(--text-tertiary)]">
+                <span className="tabular-nums text-[12px] opacity-60">
                   {cat.count}
                 </span>
               </button>
-            ))}
+            ))
+          )}
         </div>
-      </motion.div>
-    </div>
+
+        <GlassDialogFooter>
+          <GlassDialogClose>取消</GlassDialogClose>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }
 
 interface CreateCategoryModalProps {
+  open: boolean;
   onClose: () => void;
   onConfirm: (folderName: string) => void;
 }
 
 export function CreateCategoryModal({
+  open,
   onClose,
   onConfirm,
 }: CreateCategoryModalProps) {
   const [name, setName] = useState("");
+
+  useEffect(() => {
+    if (open) setName("");
+  }, [open]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,60 +177,42 @@ export function CreateCategoryModal({
   };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[4px]"
+    <GlassDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <motion.form
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 420, damping: 32 }}
-        onSubmit={handleSubmit}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[360px] overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--bg-surface)]"
-        style={{ boxShadow: "var(--shadow-float)" }}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-4">
-          <h3 className="m-0 text-[15px] font-semibold text-[var(--text-primary)]">
-            新建分类文件夹
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)]"
-          >
-            <X size={14} />
-          </button>
-        </div>
+      <GlassDialogContent>
+        <GlassDialogTitle>新建分类文件夹</GlassDialogTitle>
+        <GlassDialogDescription>
+          将在仓库根目录下创建新的软件分类文件夹。
+        </GlassDialogDescription>
 
-        <div className="p-5">
-          <input
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
+          <GlassInput
             autoFocus
-            type="text"
+            size="sm"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onValueChange={setName}
             placeholder="如：10_设计工具"
-            className="h-9 w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+            clearLabel="清空"
+            aria-label="分类文件夹名称"
+            className="w-full"
           />
-        </div>
 
-        <div className="flex justify-end gap-2 border-t border-[var(--hairline)] px-5 py-3.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-8 rounded-[10px] bg-[var(--bg-surface-secondary)] px-4 text-[13px] font-medium text-[var(--text-primary)]"
-          >
-            取消
-          </button>
-          <button
-            type="submit"
-            disabled={!name.trim()}
-            className="h-8 rounded-[10px] bg-[var(--accent)] px-4 text-[13px] font-semibold text-white disabled:opacity-40"
-          >
-            创建
-          </button>
-        </div>
-      </motion.form>
-    </div>
+          <GlassDialogFooter>
+            <GlassDialogClose>取消</GlassDialogClose>
+            <GlassDialogClose
+              type="submit"
+              variant="solid"
+              disabled={!name.trim()}
+            >
+              创建
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </form>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

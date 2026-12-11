@@ -1,12 +1,23 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
-import { motion } from "motion/react";
-import { FolderOpen, X } from "lucide-react";
+import { FolderOpen, Monitor, Moon, Sun } from "lucide-react";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from "@/components/liquid-glass/glass-dialog";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import pkg from "../../package.json";
 import { pickFolder } from "../lib/tauri";
 import type { AppConfig, ArchiveAction, ThemeMode } from "../types";
 
 interface SettingsSheetProps {
+  open: boolean;
   repoPath: string;
   config: AppConfig;
   onClose: () => void;
@@ -15,6 +26,7 @@ interface SettingsSheetProps {
 }
 
 export function SettingsSheet({
+  open,
   repoPath,
   config,
   onClose,
@@ -26,6 +38,7 @@ export function SettingsSheet({
   useEffect(() => {
     void getVersion().then(setAppVersion).catch(() => {});
   }, []);
+
   const handlePickRepo = async () => {
     const picked = await pickFolder("选择软件仓库根目录", repoPath);
     if (picked) onSwitchRepo(picked);
@@ -42,143 +55,124 @@ export function SettingsSheet({
   };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[4px]"
+    <GlassDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <motion.div
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 420, damping: 32 }}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[460px] overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--bg-surface)]"
-        style={{ boxShadow: "var(--shadow-float)" }}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-4">
-          <h3 className="m-0 text-[15px] font-semibold text-[var(--text-primary)]">
-            设置
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)]"
-          >
-            <X size={14} />
-          </button>
-        </div>
+      <GlassDialogContent className="w-[min(31rem,calc(100%-2rem))]!">
+        <GlassDialogTitle>设置</GlassDialogTitle>
+        <GlassDialogDescription>
+          管理软件仓库目录、便携解压路径与外观主题偏好。
+        </GlassDialogDescription>
 
-        <div className="space-y-4 p-5">
+        <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
           {/* Repo Path */}
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[var(--text-secondary)]">
+            <label className="mb-1.5 block text-[12px] font-semibold opacity-70">
               软件仓库目录
             </label>
             <div className="flex items-center gap-2">
-              <div className="flex h-9 flex-1 items-center truncate rounded-[10px] bg-[var(--bg-canvas)] px-3 text-[12.5px] text-[var(--text-primary)]">
-                {repoPath}
-              </div>
-              <button
-                type="button"
-                onClick={handlePickRepo}
-                className="flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-[var(--bg-surface-secondary)] px-3 text-[12.5px] font-semibold text-[var(--text-primary)] hover:opacity-85"
+              <div
+                title={repoPath}
+                className="flex h-8 min-w-0 flex-1 items-center truncate rounded-full bg-black/5 px-3.5 text-[12.5px] dark:bg-white/8"
               >
-                <FolderOpen size={14} />
-                <span>更换</span>
-              </button>
+                <span className="truncate">{repoPath}</span>
+              </div>
+              <GlassButton
+                size="sm"
+                material="clear"
+                onClick={() => void handlePickRepo()}
+                icon={<FolderOpen />}
+                iconPosition="start"
+                className="px-3!"
+              >
+                更换
+              </GlassButton>
             </div>
           </div>
 
           {/* Portable Extract Root */}
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[var(--text-secondary)]">
+            <label className="mb-1.5 block text-[12px] font-semibold opacity-70">
               便携压缩包默认解压目录
             </label>
             <div className="flex items-center gap-2">
-              <input
-                type="text"
+              <GlassInput
+                size="sm"
                 value={config.portableExtractRoot}
-                onChange={(e) =>
-                  onUpdateConfig({ ...config, portableExtractRoot: e.target.value })
+                onValueChange={(val) =>
+                  onUpdateConfig({ ...config, portableExtractRoot: val })
                 }
-                className="h-9 flex-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-canvas)] px-3 text-[12.5px] text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                clearLabel="清空路径"
+                aria-label="便携压缩包默认解压目录"
+                className="min-w-0 flex-1"
               />
-              <button
-                type="button"
-                onClick={handlePickPortable}
-                className="flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-[var(--bg-surface-secondary)] px-3 text-[12.5px] font-semibold text-[var(--text-primary)] hover:opacity-85"
+              <GlassButton
+                size="sm"
+                material="clear"
+                onClick={() => void handlePickPortable()}
+                icon={<FolderOpen />}
+                iconPosition="start"
+                className="px-3!"
               >
-                <FolderOpen size={14} />
-                <span>选择</span>
-              </button>
+                选择
+              </GlassButton>
             </div>
           </div>
 
           {/* Default Archive Action */}
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[var(--text-secondary)]">
+            <label className="mb-1.5 block text-[12px] font-semibold opacity-70">
               压缩包默认操作
             </label>
-            <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-[var(--bg-surface-secondary)] p-1">
-              {(
-                [
-                  { key: "open", label: "系统默认打开" },
-                  { key: "extract", label: "解压到便携目录" },
-                ] as Array<{ key: ArchiveAction; label: string }>
-              ).map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() =>
-                    onUpdateConfig({ ...config, defaultArchiveAction: item.key })
-                  }
-                  className={`h-8 rounded-[7px] text-[12.5px] font-semibold transition-all ${
-                    config.defaultArchiveAction === item.key
-                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                      : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <GlassTabs<ArchiveAction>
+              aria-label="压缩包默认操作"
+              size="sm"
+              value={config.defaultArchiveAction}
+              onValueChange={(key) =>
+                onUpdateConfig({ ...config, defaultArchiveAction: key })
+              }
+              highlightClassName="bg-white dark:bg-[#232A38]"
+              options={[
+                { value: "open", label: "系统默认打开" },
+                { value: "extract", label: "解压到便携目录" },
+              ]}
+            />
           </div>
 
           {/* Theme */}
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[var(--text-secondary)]">
+            <label className="mb-1.5 block text-[12px] font-semibold opacity-70">
               外观主题
             </label>
-            <div className="grid grid-cols-3 gap-1 rounded-[10px] bg-[var(--bg-surface-secondary)] p-1">
-              {(
-                [
-                  { key: "system", label: "跟随系统" },
-                  { key: "light", label: "浅色" },
-                  { key: "dark", label: "深色" },
-                ] as Array<{ key: ThemeMode; label: string }>
-              ).map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => onUpdateConfig({ ...config, theme: item.key })}
-                  className={`h-8 rounded-[7px] text-[12.5px] font-semibold transition-all ${
-                    config.theme === item.key
-                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                      : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <GlassTabs<ThemeMode>
+              aria-label="外观主题"
+              size="sm"
+              value={config.theme}
+              onValueChange={(key) =>
+                onUpdateConfig({ ...config, theme: key })
+              }
+              highlightClassName="bg-white dark:bg-[#232A38]"
+              options={[
+                { value: "system", label: "跟随系统", icon: <Monitor /> },
+                { value: "light", label: "浅色", icon: <Sun /> },
+                { value: "dark", label: "深色", icon: <Moon /> },
+              ]}
+            />
           </div>
-          <div className="flex items-center justify-between border-t border-[var(--hairline)] pt-3 text-[12px] text-[var(--text-tertiary)]">
+
+          <div className="flex items-center justify-between border-t border-current/10 pt-3 text-[12px] opacity-65">
             <span>Package Manager</span>
-            <span className="tabular-nums font-semibold text-[var(--text-secondary)]">
-              V{appVersion}
-            </span>
+            <span className="tabular-nums font-semibold">V{appVersion}</span>
           </div>
         </div>
-      </motion.div>
-    </div>
+
+        <GlassDialogFooter>
+          <GlassDialogClose variant="solid">完成</GlassDialogClose>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

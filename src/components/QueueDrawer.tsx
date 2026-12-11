@@ -12,6 +12,12 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+} from "@/components/liquid-glass/glass-button-group";
 import type { QueueState } from "../types";
 
 interface QueueDrawerProps {
@@ -37,7 +43,10 @@ export function QueueDrawer({
 }: QueueDrawerProps) {
   const total = queue.items.length;
   const done = queue.items.filter(
-    (i) => i.status === "completed" || i.status === "skipped" || i.status === "failed",
+    (i) =>
+      i.status === "completed" ||
+      i.status === "skipped" ||
+      i.status === "failed",
   ).length;
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
@@ -58,7 +67,7 @@ export function QueueDrawer({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 380, opacity: 0.6 }}
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            className="ios-glass fixed bottom-3 right-3 top-14 z-50 flex w-[360px] flex-col overflow-hidden rounded-[20px] border border-[var(--border)]"
+            className="ios-glass fixed bottom-3 right-3 top-14 z-50 flex w-[360px] flex-col overflow-hidden rounded-[22px] border border-[var(--border)]"
             style={{ boxShadow: "var(--shadow-float)" }}
           >
             {/* Header */}
@@ -73,13 +82,14 @@ export function QueueDrawer({
                   </span>
                 )}
               </div>
-              <button
-                type="button"
+              <GlassButton
+                size="sm"
+                material="clear"
                 onClick={onClose}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              >
-                <X size={14} />
-              </button>
+                aria-label="关闭安装队列"
+                icon={<X />}
+                className="w-8 px-0!"
+              />
             </div>
 
             {/* Progress & Controls */}
@@ -110,55 +120,58 @@ export function QueueDrawer({
                 <div className="mt-3 flex items-center gap-2">
                   {queue.isRunning ? (
                     <>
-                      {queue.isPaused ? (
-                        <button
-                          type="button"
+                      {queue.isPaused && (
+                        <GlassButton
+                          size="sm"
+                          material="tinted"
                           onClick={onResume}
-                          className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--accent)] text-[12px] font-semibold text-white hover:bg-[var(--accent-hover)]"
+                          icon={<Play fill="currentColor" />}
+                          iconPosition="start"
+                          className="flex-1 bg-[#007AFF] text-white dark:bg-[#0A84FF]"
                         >
-                          <Play size={12} fill="currentColor" />
-                          <span>继续</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={onPause}
-                          className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--bg-surface-secondary)] text-[12px] font-semibold text-[var(--text-primary)] hover:opacity-90"
-                        >
-                          <Pause size={12} />
-                          <span>暂停</span>
-                        </button>
+                          继续
+                        </GlassButton>
                       )}
 
-                      {queue.mode === "sequential" && (
-                        <button
-                          type="button"
-                          onClick={onSkip}
-                          className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--bg-surface-secondary)] text-[12px] font-semibold text-[var(--text-primary)] hover:opacity-90"
-                        >
-                          <SkipForward size={12} />
-                          <span>跳过当前</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={onCancel}
-                        className="flex h-8 items-center justify-center gap-1 rounded-[10px] bg-[var(--red-soft)] px-3 text-[12px] font-semibold text-[var(--red)] hover:opacity-90"
+                      <GlassButtonGroup
+                        size="sm"
+                        material="clear"
+                        aria-label="队列控制"
+                        className="flex-1"
                       >
-                        <Square size={11} fill="currentColor" />
-                        <span>终止</span>
-                      </button>
+                        {!queue.isPaused && (
+                          <GlassButtonGroupItem onClick={onPause} className="flex-1">
+                            <Pause />
+                            <span>暂停</span>
+                          </GlassButtonGroupItem>
+                        )}
+                        {queue.mode === "sequential" && (
+                          <GlassButtonGroupItem onClick={onSkip} className="flex-1">
+                            <SkipForward />
+                            <span>跳过</span>
+                          </GlassButtonGroupItem>
+                        )}
+                        <GlassButtonGroupSeparator />
+                        <GlassButtonGroupItem
+                          onClick={onCancel}
+                          className="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
+                        >
+                          <Square fill="currentColor" />
+                          <span>终止</span>
+                        </GlassButtonGroupItem>
+                      </GlassButtonGroup>
                     </>
                   ) : (
-                    <button
-                      type="button"
+                    <GlassButton
+                      size="sm"
+                      material="clear"
                       onClick={onClear}
-                      className="flex h-8 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[var(--bg-surface-secondary)] text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      icon={<Trash2 />}
+                      iconPosition="start"
+                      className="w-full"
                     >
-                      <Trash2 size={13} />
-                      <span>清空记录</span>
-                    </button>
+                      清空记录
+                    </GlassButton>
                   )}
                 </div>
               </div>
@@ -179,7 +192,7 @@ export function QueueDrawer({
                       className={`flex items-start gap-2.5 rounded-[12px] px-3 py-2.5 transition-colors ${
                         item.status === "running"
                           ? "bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/30"
-                          : "bg-[var(--bg-surface)]/80"
+                          : "bg-[var(--bg-surface)]"
                       }`}
                     >
                       <div className="mt-0.5 shrink-0">

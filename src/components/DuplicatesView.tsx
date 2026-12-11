@@ -1,4 +1,9 @@
 import { CheckCircle2, FolderOpen, Trash2 } from "lucide-react";
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+} from "@/components/liquid-glass/glass-button-group";
 import { formatDate, formatSize, kindLabel } from "../lib/format";
 import type { DuplicateGroup, PackageItem } from "../types";
 import { PackageIcon } from "./PackageIcon";
@@ -38,7 +43,7 @@ export function DuplicatesView({
         return (
           <section
             key={group.key}
-            className="overflow-hidden rounded-[16px] border border-[var(--hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]"
+            className="ios-card overflow-hidden rounded-[16px]"
           >
             <div className="flex items-center justify-between border-b border-[var(--hairline)] px-4 py-2.5">
               <span className="text-[13.5px] font-semibold text-[var(--text-primary)]">
@@ -80,29 +85,28 @@ export function DuplicatesView({
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
+                    <GlassButtonGroup
+                      size="sm"
+                      material="clear"
+                      aria-label={`${pkg.fileName} 操作`}
+                    >
+                      <GlassButtonGroupItem
                         onClick={() => onRevealItem(pkg)}
                         title="在资源管理器中显示"
-                        className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        aria-label="在资源管理器中显示"
+                        className="px-2.5"
                       >
-                        <FolderOpen size={14} />
-                      </button>
-
-                      <button
-                        type="button"
+                        <FolderOpen />
+                      </GlassButtonGroupItem>
+                      <GlassButtonGroupSeparator />
+                      <GlassButtonGroupItem
                         onClick={() => onTrashItem(pkg)}
-                        className={`flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-[12px] font-semibold transition-colors ${
-                          isRecommended
-                            ? "bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)] hover:bg-[var(--red-soft)] hover:text-[var(--red)]"
-                            : "bg-[var(--red-soft)] text-[var(--red)] hover:bg-[var(--red)] hover:text-white"
-                        }`}
+                        className="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 />
                         <span>移入回收站</span>
-                      </button>
-                    </div>
+                      </GlassButtonGroupItem>
+                    </GlassButtonGroup>
                   </div>
                 );
               })}

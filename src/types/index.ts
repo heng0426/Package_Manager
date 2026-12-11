@@ -102,9 +102,3 @@ export type NavTarget =
   | { type: "duplicates" }
   | { type: "category"; id: string }
   | { type: "profile"; id: string };
-
-export interface ToastMessage {
-  id: number;
-  text: string;
-  tone?: "info" | "success" | "error";
-}

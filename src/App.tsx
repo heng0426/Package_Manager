@@ -9,6 +9,22 @@ import {
   UploadCloud,
   Zap,
 } from "lucide-react";
+import { Switch } from "@/components/liquid-glass/controls/Switch";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+} from "@/components/liquid-glass/glass-button-group";
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from "@/components/liquid-glass/glass-dialog";
+import { GlassToaster, toast } from "@/components/liquid-glass/glass-toast";
 import {
   CreateCategoryModal,
   MoveCategoryModal,
@@ -34,24 +50,29 @@ import { useRepo } from "./hooks/useRepo";
 import { useTheme } from "./hooks/useTheme";
 import { api, pickFolder } from "./lib/tauri";
 import type {
+  AppConfig,
   DeployProfile,
   InstalledFilter,
   NavTarget,
   PackageItem,
   SortKey,
-  ToastMessage,
   ViewMode,
 } from "./types";
 
-export default function App() {
-  const [toast, setToast] = useState<ToastMessage | null>(null);
-  const toastTimer = useRef<number | null>(null);
+const EMPTY_CONFIG: AppConfig = {
+  portableExtractRoot: "",
+  defaultArchiveAction: "open",
+  theme: "system",
+  profiles: [],
+  packageOverrides: {},
+};
 
+export default function App() {
   const notify = useCallback(
     (text: string, tone: "info" | "success" | "error" = "info") => {
-      if (toastTimer.current) window.clearTimeout(toastTimer.current);
-      setToast({ id: Date.now(), text, tone });
-      toastTimer.current = window.setTimeout(() => setToast(null), 2800);
+      if (tone === "success") toast.success(text);
+      else if (tone === "error") toast.error(text);
+      else toast.info(text);
     },
     [],
   );
@@ -98,6 +119,18 @@ export default function App() {
   >(null);
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // Alert confirmations
+  const [confirmTrashIds, setConfirmTrashIds] = useState<string[] | null>(null);
+  const lastTrashIdsRef = useRef<string[]>([]);
+  if (confirmTrashIds) lastTrashIdsRef.current = confirmTrashIds;
+
+  const [confirmDeleteProfile, setConfirmDeleteProfile] =
+    useState<DeployProfile | null>(null);
+  const lastDeleteProfileNameRef = useRef("");
+  if (confirmDeleteProfile) {
+    lastDeleteProfileNameRef.current = confirmDeleteProfile.name;
+  }
 
   const packageMap = useMemo(() => {
     const map = new Map<string, PackageItem>();
@@ -193,7 +226,6 @@ export default function App() {
     }
 
     if (nav.type === "profile") {
-      // Preserve explicit user install order in profiles
       return list;
     }
 
@@ -310,8 +342,14 @@ export default function App() {
     }
   };
 
-  const handleTrash = async (ids: string[]) => {
+  const requestTrash = (ids: string[]) => {
     if (!ids.length) return;
+    setConfirmTrashIds(ids);
+  };
+
+  const executeTrash = async () => {
+    const ids = confirmTrashIds;
+    if (!ids?.length) return;
     try {
       const count = await api.trashPackages(ids);
       setSelectedIds((prev) => {
@@ -375,12 +413,13 @@ export default function App() {
     }
   };
 
-  const handleDeleteProfile = async (profile: DeployProfile) => {
-    if (!snapshot) return;
-    const updated = snapshot.config.profiles.filter((p) => p.id !== profile.id);
+  const executeDeleteProfile = async () => {
+    if (!snapshot || !confirmDeleteProfile) return;
+    const target = confirmDeleteProfile;
+    const updated = snapshot.config.profiles.filter((p) => p.id !== target.id);
     await updateProfiles(updated);
     setNav({ type: "all" });
-    notify(`已删除方案「${profile.name}」`, "info");
+    notify(`已删除方案「${target.name}」`, "info");
   };
 
   const handleAddToExistingProfile = async (profileId: string, ids: string[]) => {
@@ -463,7 +502,6 @@ export default function App() {
   }, [nav, activeProfile, snapshot]);
 
   const orderedSelectedIds = useMemo(() => {
-    // Preserve current view order when starting a batch install
     const visibleOrder = visiblePackages
       .filter((p) => selectedIds.has(p.id))
       .map((p) => p.id);
@@ -480,8 +518,12 @@ export default function App() {
     [snapshot],
   );
 
+  const trashTargetIds = confirmTrashIds ?? lastTrashIdsRef.current;
+  const singleTrashPkg =
+    trashTargetIds.length === 1 ? packageMap.get(trashTargetIds[0]) : undefined;
+
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="app-ambient-bg flex h-screen flex-col overflow-hidden text-[var(--text-primary)]">
       <TitleBar
         repoPath={snapshot?.repoPath ?? null}
         onRevealRepo={() => {
@@ -498,13 +540,16 @@ export default function App() {
           {error && (
             <div className="text-[13px] text-[var(--red)]">{error}</div>
           )}
-          <button
-            type="button"
-            onClick={handlePickInitialRepo}
-            className="h-9 rounded-full bg-[var(--accent)] px-5 text-[13px] font-semibold text-white hover:bg-[var(--accent-hover)]"
+          <GlassButton
+            size="md"
+            material="tinted"
+            onClick={() => void handlePickInitialRepo()}
+            icon={<FolderOpen />}
+            iconPosition="start"
+            className="bg-[#007AFF] text-white dark:bg-[#0A84FF]"
           >
             选择仓库目录
-          </button>
+          </GlassButton>
         </div>
       ) : (
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -554,56 +599,59 @@ export default function App() {
 
             {/* Deploy Profile Action Bar */}
             {nav.type === "profile" && activeProfile && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-surface)]/70 px-6 py-3">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-surface)] px-6 py-3 backdrop-blur-md">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <GlassButton
+                    size="sm"
+                    material="tinted"
                     onClick={() => handleDeployProfile("sequential")}
-                    className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[12.5px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--accent-hover)]"
+                    icon={<Play fill="currentColor" />}
+                    iconPosition="start"
+                    className="bg-[#007AFF] text-white dark:bg-[#0A84FF]"
                   >
-                    <Play size={12} fill="currentColor" />
-                    <span>一键队列安装</span>
-                  </button>
-                  <button
-                    type="button"
+                    一键队列安装
+                  </GlassButton>
+                  <GlassButton
+                    size="sm"
+                    material="clear"
                     onClick={() => handleDeployProfile("parallel")}
-                    className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--bg-surface-secondary)] px-3.5 text-[12.5px] font-medium text-[var(--text-primary)] hover:opacity-85"
+                    icon={<Zap />}
+                    iconPosition="start"
                   >
-                    <Zap size={13} />
-                    <span>全部同时打开</span>
-                  </button>
+                    全部同时打开
+                  </GlassButton>
 
-                  <label className="ml-2 flex cursor-pointer items-center gap-2 text-[12.5px] text-[var(--text-secondary)]">
-                    <input
-                      type="checkbox"
+                  <div className="ml-1">
+                    <Switch
+                      size="sm"
+                      color="#007AFF"
                       checked={skipInstalledInProfile}
-                      onChange={(e) =>
-                        setSkipInstalledInProfile(e.target.checked)
-                      }
-                      className="accent-[var(--accent)]"
+                      onChange={setSkipInstalledInProfile}
+                      label="跳过已安装"
                     />
-                    <span>跳过已安装</span>
-                  </label>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
+                <GlassButtonGroup
+                  size="sm"
+                  material="clear"
+                  aria-label="方案管理"
+                >
+                  <GlassButtonGroupItem
                     onClick={() => setEditingProfile(activeProfile)}
-                    className="flex h-8 items-center gap-1 rounded-[9px] px-2.5 text-[12px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-secondary)] hover:text-[var(--text-primary)]"
                   >
-                    <Pencil size={13} />
+                    <Pencil />
                     <span>编辑</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteProfile(activeProfile)}
-                    className="flex h-8 items-center gap-1 rounded-[9px] px-2.5 text-[12px] font-medium text-[var(--red)] hover:bg-[var(--red-soft)]"
+                  </GlassButtonGroupItem>
+                  <GlassButtonGroupSeparator />
+                  <GlassButtonGroupItem
+                    onClick={() => setConfirmDeleteProfile(activeProfile)}
+                    className="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 />
                     <span>删除</span>
-                  </button>
-                </div>
+                  </GlassButtonGroupItem>
+                </GlassButtonGroup>
               </div>
             )}
 
@@ -622,7 +670,7 @@ export default function App() {
                 <DuplicatesView
                   groups={filteredDuplicates}
                   packageMap={packageMap}
-                  onTrashItem={(pkg) => void handleTrash([pkg.id])}
+                  onTrashItem={(pkg) => requestTrash([pkg.id])}
                   onRevealItem={(pkg) => void api.revealInExplorer(pkg.fullPath)}
                 />
               ) : visiblePackages.length === 0 ? (
@@ -709,7 +757,7 @@ export default function App() {
             setSelectedIds(new Set(visiblePackages.map((p) => p.id)));
           }
         }}
-        onTrashSelected={() => void handleTrash(orderedSelectedIds)}
+        onTrashSelected={() => requestTrash(orderedSelectedIds)}
         onClearSelection={() => setSelectedIds(new Set())}
       />
 
@@ -739,113 +787,138 @@ export default function App() {
           onMove={(pkg) => setMovePkg(pkg)}
           onRename={(pkg) => setRenamePkg(pkg)}
           onReveal={(pkg) => void api.revealInExplorer(pkg.fullPath)}
-          onTrash={(pkg) => void handleTrash([pkg.id])}
+          onTrash={(pkg) => requestTrash([pkg.id])}
         />
       )}
 
       {/* Package Options Sheet */}
-      {optionsPkg && snapshot && (
-        <PackageOptionsSheet
-          pkg={optionsPkg}
-          initial={snapshot.config.packageOverrides[optionsPkg.id]}
-          defaultArchiveAction={snapshot.config.defaultArchiveAction}
-          portableExtractRoot={snapshot.config.portableExtractRoot}
-          onClose={() => setOptionsPkg(null)}
-          onSave={(ov) => void updatePackageOverride(optionsPkg.id, ov)}
-        />
-      )}
+      <PackageOptionsSheet
+        pkg={optionsPkg}
+        initial={
+          optionsPkg && snapshot
+            ? snapshot.config.packageOverrides[optionsPkg.id]
+            : undefined
+        }
+        defaultArchiveAction={
+          snapshot?.config.defaultArchiveAction ?? "open"
+        }
+        portableExtractRoot={snapshot?.config.portableExtractRoot ?? ""}
+        onClose={() => setOptionsPkg(null)}
+        onSave={(pkgId, ov) => void updatePackageOverride(pkgId, ov)}
+      />
 
       {/* Profile Modals */}
-      {editingProfile && (
-        <ProfileEditorModal
-          initial={editingProfile === "new" ? undefined : editingProfile}
-          onClose={() => setEditingProfile(null)}
-          onSave={(name, icon) => void handleSaveProfile(name, icon)}
-        />
-      )}
+      <ProfileEditorModal
+        target={editingProfile}
+        onClose={() => setEditingProfile(null)}
+        onSave={(name, icon) => void handleSaveProfile(name, icon)}
+      />
 
-      {addToProfileIds && snapshot && (
-        <AddToProfileModal
-          profiles={snapshot.config.profiles}
-          packageIds={addToProfileIds}
-          onClose={() => setAddToProfileIds(null)}
-          onAddToExisting={(pid, ids) =>
-            void handleAddToExistingProfile(pid, ids)
-          }
-          onCreateAndAdd={(name, ids) =>
-            void handleCreateAndAddProfile(name, ids)
-          }
-        />
-      )}
+      <AddToProfileModal
+        profiles={snapshot?.config.profiles ?? []}
+        packageIds={addToProfileIds}
+        onClose={() => setAddToProfileIds(null)}
+        onAddToExisting={(pid, ids) =>
+          void handleAddToExistingProfile(pid, ids)
+        }
+        onCreateAndAdd={(name, ids) =>
+          void handleCreateAndAddProfile(name, ids)
+        }
+      />
 
       {/* File Management Modals */}
-      {renamePkg && (
-        <RenameModal
-          pkg={renamePkg}
-          onClose={() => setRenamePkg(null)}
-          onConfirm={(newName) => void handleRename(renamePkg, newName)}
-        />
-      )}
+      <RenameModal
+        pkg={renamePkg}
+        onClose={() => setRenamePkg(null)}
+        onConfirm={(targetPkg, newName) => void handleRename(targetPkg, newName)}
+      />
 
-      {movePkg && snapshot && (
-        <MoveCategoryModal
-          pkg={movePkg}
-          categories={snapshot.categories}
-          onClose={() => setMovePkg(null)}
-          onSelectCategory={(catId) => void handleMove(movePkg, catId)}
-        />
-      )}
+      <MoveCategoryModal
+        pkg={movePkg}
+        categories={snapshot?.categories ?? []}
+        onClose={() => setMovePkg(null)}
+        onSelectCategory={(targetPkg, catId) =>
+          void handleMove(targetPkg, catId)
+        }
+      />
 
-      {creatingCategory && (
-        <CreateCategoryModal
-          onClose={() => setCreatingCategory(false)}
-          onConfirm={(name) => void handleCreateCategory(name)}
-        />
-      )}
+      <CreateCategoryModal
+        open={creatingCategory}
+        onClose={() => setCreatingCategory(false)}
+        onConfirm={(name) => void handleCreateCategory(name)}
+      />
 
       {/* Settings Sheet */}
-      {settingsOpen && snapshot && (
-        <SettingsSheet
-          repoPath={snapshot.repoPath}
-          config={snapshot.config}
-          onClose={() => setSettingsOpen(false)}
-          onSwitchRepo={(path) => {
-            setSettingsOpen(false);
-            void selectRepoPath(path);
-          }}
-          onUpdateConfig={(next) => void updateConfig(next)}
-        />
-      )}
+      <SettingsSheet
+        open={settingsOpen && Boolean(snapshot)}
+        repoPath={snapshot?.repoPath ?? ""}
+        config={snapshot?.config ?? EMPTY_CONFIG}
+        onClose={() => setSettingsOpen(false)}
+        onSwitchRepo={(path) => {
+          setSettingsOpen(false);
+          void selectRepoPath(path);
+        }}
+        onUpdateConfig={(next) => void updateConfig(next)}
+      />
 
-      {/* Top iOS Pill Toast */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            key={toast.id}
-            initial={{ y: -24, opacity: 0, scale: 0.94 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: -20, opacity: 0, scale: 0.94 }}
-            transition={{ type: "spring", stiffness: 460, damping: 32 }}
-            className="pointer-events-none fixed left-1/2 top-14 z-[60] -translate-x-1/2"
-          >
-            <div
-              className="flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-white backdrop-blur-xl"
-              style={{
-                background:
-                  toast.tone === "error"
-                    ? "rgba(255, 59, 48, 0.92)"
-                    : "var(--bg-pill-dark)",
-                boxShadow: "var(--shadow-float)",
-              }}
-            >
-              {toast.tone === "success" && (
-                <span className="h-2 w-2 rounded-full bg-[#30D158]" />
-              )}
-              <span>{toast.text}</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Alert Confirmation: Trash Packages */}
+      <GlassDialog
+        alert
+        open={Boolean(confirmTrashIds)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmTrashIds(null);
+        }}
+      >
+        <GlassDialogContent>
+          <GlassDialogTitle>
+            {singleTrashPkg
+              ? `将「${singleTrashPkg.displayName}」移入回收站？`
+              : `将 ${trashTargetIds.length} 个文件移入回收站？`}
+          </GlassDialogTitle>
+          <GlassDialogDescription>
+            文件将移动到系统回收站，可在回收站中恢复；仓库列表将在操作后自动刷新。
+          </GlassDialogDescription>
+          <GlassDialogFooter>
+            <GlassDialogClose>取消</GlassDialogClose>
+            <GlassDialogClose variant="solid" action={executeTrash}>
+              移入回收站
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
+
+      {/* Alert Confirmation: Delete Profile */}
+      <GlassDialog
+        alert
+        open={Boolean(confirmDeleteProfile)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDeleteProfile(null);
+        }}
+      >
+        <GlassDialogContent>
+          <GlassDialogTitle>
+            删除装机方案「{confirmDeleteProfile?.name ?? lastDeleteProfileNameRef.current}」？
+          </GlassDialogTitle>
+          <GlassDialogDescription>
+            删除后将移除该装机方案配置，不会删除仓库内的任何软件安装包。
+          </GlassDialogDescription>
+          <GlassDialogFooter>
+            <GlassDialogClose>取消</GlassDialogClose>
+            <GlassDialogClose variant="solid" action={executeDeleteProfile}>
+              删除方案
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
+
+      {/* Global Liquid Glass Toaster */}
+      <GlassToaster
+        side="bottom"
+        align="end"
+        title="通知"
+        aria-label="通知提示"
+        labels={{ less: "收起", clear: "清空" }}
+      />
     </div>
   );
 }

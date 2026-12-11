@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { FolderOpen, Minus, Square, Copy, X, ArrowDownToLine } from "lucide-react";
+import {
+  ArrowDownToLine,
+  Copy,
+  FolderOpen,
+  Minus,
+  Square,
+  X,
+} from "lucide-react";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import pkg from "../../package.json";
 
 interface TitleBarProps {
@@ -42,43 +50,51 @@ export function TitleBar({ repoPath, onRevealRepo }: TitleBarProps) {
     : null;
 
   return (
-    <header
-      data-tauri-drag-region
-      className="flex h-11 shrink-0 items-center justify-between border-b border-[var(--hairline)] bg-[var(--bg-sidebar)] px-3.5"
-    >
-      <div data-tauri-drag-region className="flex items-center gap-2.5">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-sidebar)] px-3.5 backdrop-blur-xl">
+      <div className="flex items-center gap-2.5">
         <div
-          className="flex h-6 w-6 items-center justify-center rounded-[7px] text-white shadow-sm"
-          style={{
-            background: "linear-gradient(180deg, #1A9EFF 0%, #006AFF 100%)",
-          }}
+          data-tauri-drag-region
+          className="flex items-center gap-2.5 select-none"
         >
-          <ArrowDownToLine size={13} strokeWidth={2.6} />
+          <div
+            data-tauri-drag-region
+            className="flex h-6 w-6 items-center justify-center rounded-[7px] text-white shadow-sm"
+            style={{
+              background: "linear-gradient(180deg, #1A9EFF 0%, #006AFF 100%)",
+            }}
+          >
+            <ArrowDownToLine size={13} strokeWidth={2.6} />
+          </div>
+          <span
+            data-tauri-drag-region
+            className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
+          >
+            软件仓库
+          </span>
+          <span
+            data-tauri-drag-region
+            className="tabular-nums rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10.5px] font-semibold leading-none text-[var(--accent)]"
+          >
+            V{appVersion}
+          </span>
         </div>
-        <span
-          data-tauri-drag-region
-          className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
-        >
-          软件仓库
-        </span>
-        <span
-          data-tauri-drag-region
-          className="tabular-nums rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10.5px] font-semibold leading-none text-[var(--accent)]"
-        >
-          V{appVersion}
-        </span>
+
         {shortRepo && (
-          <button
-            type="button"
+          <GlassButton
+            size="sm"
+            material="clear"
             onClick={onRevealRepo}
             title={`打开目录：${repoPath}`}
-            className="flex items-center gap-1 rounded-full bg-[var(--bg-surface-secondary)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+            icon={<FolderOpen />}
+            iconPosition="start"
+            className="max-w-[260px] px-3! text-[12px]!"
           >
-            <FolderOpen size={11} />
-            <span className="max-w-[220px] truncate">{shortRepo}</span>
-          </button>
+            <span className="truncate">{shortRepo}</span>
+          </GlassButton>
         )}
       </div>
+
+      <div data-tauri-drag-region className="flex-1 self-stretch" />
 
       <div className="flex items-center gap-1">
         <button
