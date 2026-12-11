@@ -50,14 +50,13 @@ npm.cmd install
 npm.cmd run tauri:dev
 
 # 运行 Rust 后端测试
-$env:CARGO_TARGET_DIR = "$PWD\src-tauri\target"
 cargo +stable test --manifest-path src-tauri\Cargo.toml
 
-# 构建便携单文件 Release（产物位于 src-tauri\target\release\package-manager.exe）
+# 构建便携单文件 Release（产物位于 D:\Develop\Build\cargo-target\Package_Manager\release\package-manager.exe）
 npm.cmd run tauri:build
 ```
 
-> `scripts/run-tauri.mjs` 会自动隔离 `CARGO_TARGET_DIR` 至项目内 `src-tauri\target` 并使用 `stable` 工具链，不影响本机其他 Rust 项目配置。
+> 本项目通过 [.cargo/config.toml](./.cargo/config.toml) 将 Rust 编译产物隔离至 `D:\Develop\Build\cargo-target\Package_Manager\`，`scripts/run-tauri.mjs` 会自动使用 `stable` 工具链，不影响本机其他 Rust 项目配置。
 
 ---
 
@@ -65,6 +64,7 @@ npm.cmd run tauri:build
 
 ```text
 Package_Manager/
+├─ .cargo/               # Rust 编译产物隔离配置
 ├─ src/                  # React 19 + TypeScript + Tailwind v4 + Motion 前端界面
 ├─ src-tauri/            # Tauri 2 + Rust 后端（扫描、注册表识别、图标提取、队列安装、解压、文件操作）
 ├─ scripts/              # Tauri 构建隔离脚本

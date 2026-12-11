@@ -3,7 +3,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const targetDir = path.join(rootDir, "src-tauri", "target");
 
 const isWin = process.platform === "win32";
 const tauriBin = path.join(
@@ -16,7 +15,6 @@ const tauriBin = path.join(
 const args = process.argv.slice(2);
 const env = {
   ...process.env,
-  CARGO_TARGET_DIR: targetDir,
   RUSTUP_TOOLCHAIN: "stable",
 };
 
