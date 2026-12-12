@@ -1,6 +1,14 @@
 import type React from "react";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { FolderArchive, MoreHorizontal, Play } from "lucide-react";
+import { Checkbox } from "@/components/liquid-glass/controls/Checkbox";
 import {
   GlassButtonGroup,
   GlassButtonGroupItem,
@@ -11,19 +19,25 @@ import {
   GlassMenuContent,
   GlassMenuTrigger,
 } from "@/components/liquid-glass/glass-menu";
+import { useVirtualWindow } from "../hooks/useVirtualWindow";
 import { formatSize, kindLabel } from "../lib/format";
 import type { PackageItem, PackageOverride } from "../types";
-import { PackageCheckbox } from "./PackageCheckbox";
 import { PackageIcon } from "./PackageIcon";
 import {
   PackageMenuItems,
   type PackageActionHandlers,
 } from "./PackageMenuItems";
 
+const MIN_CARD_WIDTH = 236;
+const GRID_GAP = 14;
+const CARD_HEIGHT = 128;
+const ROW_STRIDE = CARD_HEIGHT + GRID_GAP;
+
 interface PackageGridProps extends PackageActionHandlers {
   packages: PackageItem[];
   selectedIds: Set<string>;
   overrides: Record<string, PackageOverride>;
+  scrollContainerRef: RefObject<HTMLDivElement | null>;
   onToggleSelect: (id: string, shiftKey: boolean) => void;
   onQuickAction: (pkg: PackageItem) => void;
   onContextMenu: (e: React.MouseEvent, pkg: PackageItem) => void;
@@ -50,52 +64,32 @@ const PackageCard = memo(function PackageCard({
 }: PackageCardProps) {
   const [hovered, setHovered] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [settling, setSettling] = useState(false);
-  const settleTimerRef = useRef<number | null>(null);
-
-  const scheduleSettle = useCallback(() => {
-    if (settleTimerRef.current !== null) {
-      window.clearTimeout(settleTimerRef.current);
-    }
-    setSettling(true);
-    settleTimerRef.current = window.setTimeout(() => {
-      settleTimerRef.current = null;
-      setSettling(false);
-    }, 350);
-  }, []);
+  const [closingMenu, setClosingMenu] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      if (settleTimerRef.current !== null) {
-        window.clearTimeout(settleTimerRef.current);
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
       }
     };
   }, []);
 
   const showActions = hovered || menuOpen;
-  const glassActive = showActions || settling;
+  const mountActions = showActions || closingMenu;
   const hasSilent = Boolean(silentArgs);
 
   return (
     <div
-      onMouseEnter={() => {
-        if (settleTimerRef.current !== null) {
-          window.clearTimeout(settleTimerRef.current);
-          settleTimerRef.current = null;
-        }
-        setHovered(true);
-      }}
-      onMouseLeave={() => {
-        setHovered(false);
-        scheduleSettle();
-      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       onClick={(e) => onToggleSelect(pkg.id, e.shiftKey)}
       onDoubleClick={(e) => {
         e.stopPropagation();
         onQuickAction(pkg);
       }}
       onContextMenu={(e) => onContextMenu(e, pkg)}
-      className={`ios-card group relative flex cursor-pointer flex-col rounded-[16px] p-3.5 ${
+      className={`ios-card group relative flex h-[128px] cursor-pointer flex-col justify-between rounded-[16px] p-3.5 ${
         selected ? "ios-card-selected" : ""
       }`}
     >
@@ -104,7 +98,7 @@ const PackageCard = memo(function PackageCard({
         <PackageIcon iconKey={pkg.iconKey} kind={pkg.kind} size="md" />
 
         <div className="min-w-0 flex-1 pt-0.5">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <div
               title={pkg.fileName}
               className="line-clamp-1 text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[var(--text-primary)]"
@@ -115,13 +109,14 @@ const PackageCard = memo(function PackageCard({
             <div
               onClick={(e) => e.stopPropagation()}
               onDoubleClick={(e) => e.stopPropagation()}
-              className={`mt-0.5 shrink-0 transition-opacity ${
-                selected ? "opacity-100" : "opacity-55 group-hover:opacity-100"
-              }`}
+              className="flex h-[18px] w-[18px] shrink-0 items-center justify-center"
             >
-              <PackageCheckbox
+              <Checkbox
+                size="sm"
+                shape="circle"
+                color="#007AFF"
+                label=""
                 checked={selected}
-                live={glassActive}
                 onChange={() => onToggleSelect(pkg.id, false)}
               />
             </div>
@@ -141,8 +136,8 @@ const PackageCard = memo(function PackageCard({
         </div>
       </div>
 
-      {/* Bottom Meta + Lazy Glass Hover Actions */}
-      <div className="mt-3 border-t border-[var(--hairline)] pt-2">
+      {/* Bottom Meta + Hover Glass Actions */}
+      <div className="border-t border-[var(--hairline)] pt-2">
         <div className="relative flex h-8 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
             <span
@@ -187,7 +182,7 @@ const PackageCard = memo(function PackageCard({
             </span>
           )}
 
-          {glassActive && (
+          {mountActions && (
             <div
               onClick={(e) => e.stopPropagation()}
               onDoubleClick={(e) => e.stopPropagation()}
@@ -201,7 +196,19 @@ const PackageCard = memo(function PackageCard({
                 open={menuOpen}
                 onOpenChange={(next) => {
                   setMenuOpen(next);
-                  if (!next) scheduleSettle();
+                  if (closeTimerRef.current !== null) {
+                    window.clearTimeout(closeTimerRef.current);
+                    closeTimerRef.current = null;
+                  }
+                  if (next) {
+                    setClosingMenu(false);
+                  } else {
+                    setClosingMenu(true);
+                    closeTimerRef.current = window.setTimeout(() => {
+                      closeTimerRef.current = null;
+                      setClosingMenu(false);
+                    }, 220);
+                  }
                 }}
               >
                 <GlassButtonGroup
@@ -251,11 +258,45 @@ export function PackageGrid({
   packages,
   selectedIds,
   overrides,
+  scrollContainerRef,
   onToggleSelect,
   onQuickAction,
   onContextMenu,
   ...menuActions
 }: PackageGridProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(4);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const updateCols = () => {
+      const width = el.clientWidth;
+      if (width <= 0) return;
+      const next = Math.max(
+        1,
+        Math.floor((width + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP)),
+      );
+      setColumns((prev) => (prev === next ? prev : next));
+    };
+    updateCols();
+    const ro = new ResizeObserver(updateCols);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const totalRows = Math.ceil(packages.length / columns);
+  const { startRow, endRow, topPadding, bottomPadding } = useVirtualWindow({
+    scrollContainerRef,
+    contentRef: containerRef,
+    totalRows,
+    rowHeight: ROW_STRIDE,
+    overscan: 2,
+    enabled: packages.length > columns * 6,
+  });
+
+  const visibleSlice = packages.slice(startRow * columns, endRow * columns);
+
   const callbacksRef = useRef({
     onToggleSelect,
     onQuickAction,
@@ -282,19 +323,30 @@ export function PackageGrid({
   );
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(236px,1fr))] gap-3.5 pb-24">
-      {packages.map((pkg) => (
-        <PackageCard
-          key={pkg.id}
-          pkg={pkg}
-          selected={selectedIds.has(pkg.id)}
-          silentArgs={overrides[pkg.id]?.silentArgs?.trim() ?? ""}
-          onToggleSelect={stableToggleSelect}
-          onQuickAction={stableQuickAction}
-          onContextMenu={stableContextMenu}
-          menuActionsRef={menuActionsRef}
-        />
-      ))}
+    <div ref={containerRef} className="pb-24">
+      {topPadding > 0 && <div style={{ height: topPadding }} aria-hidden />}
+      <div
+        className="grid gap-3.5"
+        style={{
+          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+        }}
+      >
+        {visibleSlice.map((pkg) => (
+          <PackageCard
+            key={pkg.id}
+            pkg={pkg}
+            selected={selectedIds.has(pkg.id)}
+            silentArgs={overrides[pkg.id]?.silentArgs?.trim() ?? ""}
+            onToggleSelect={stableToggleSelect}
+            onQuickAction={stableQuickAction}
+            onContextMenu={stableContextMenu}
+            menuActionsRef={menuActionsRef}
+          />
+        ))}
+      </div>
+      {bottomPadding > 0 && (
+        <div style={{ height: bottomPadding }} aria-hidden />
+      )}
     </div>
   );
 }

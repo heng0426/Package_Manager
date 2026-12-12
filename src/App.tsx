@@ -102,6 +102,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const lastSelectedRef = useRef<string | null>(null);
+  const mainScrollRef = useRef<HTMLDivElement>(null);
 
   const [skipInstalledInProfile, setSkipInstalledInProfile] = useState(true);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -282,6 +283,9 @@ export default function App() {
     setNav(next);
     setSelectedIds(new Set());
     lastSelectedRef.current = null;
+    if (mainScrollRef.current) {
+      mainScrollRef.current.scrollTop = 0;
+    }
   };
 
   const handleToggleSelect = (id: string, shiftKey: boolean) => {
@@ -669,7 +673,10 @@ export default function App() {
             )}
 
             {/* Main Scroll Viewport */}
-            <div className="flex-1 overflow-x-hidden overflow-y-auto px-6 pt-5">
+            <div
+              ref={mainScrollRef}
+              className="flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable] px-6 pt-5"
+            >
               {loading && !snapshot ? (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(236px,1fr))] gap-3.5">
                   {Array.from({ length: 12 }).map((_, i) => (
@@ -699,6 +706,7 @@ export default function App() {
                   packages={visiblePackages}
                   selectedIds={selectedIds}
                   overrides={snapshot?.config.packageOverrides ?? {}}
+                  scrollContainerRef={mainScrollRef}
                   reorderable={nav.type === "profile"}
                   onReorder={(from, to) => void handleReorderProfile(from, to)}
                   onRemoveFromProfile={
@@ -719,6 +727,7 @@ export default function App() {
                   packages={visiblePackages}
                   selectedIds={selectedIds}
                   overrides={snapshot?.config.packageOverrides ?? {}}
+                  scrollContainerRef={mainScrollRef}
                   onToggleSelect={handleToggleSelect}
                   onQuickAction={(pkg) => void handleQuickAction(pkg)}
                   onContextMenu={(e, pkg) => {

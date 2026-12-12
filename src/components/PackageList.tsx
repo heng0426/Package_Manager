@@ -1,6 +1,7 @@
 import type React from "react";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useRef, useState, type RefObject } from "react";
 import { GripVertical, MoreHorizontal, Play, Trash2 } from "lucide-react";
+import { Checkbox } from "@/components/liquid-glass/controls/Checkbox";
 import {
   GlassButtonGroup,
   GlassButtonGroupItem,
@@ -11,19 +12,22 @@ import {
   GlassMenuContent,
   GlassMenuTrigger,
 } from "@/components/liquid-glass/glass-menu";
+import { useVirtualWindow } from "../hooks/useVirtualWindow";
 import { formatDate, formatSize, kindLabel } from "../lib/format";
 import type { PackageItem, PackageOverride } from "../types";
-import { PackageCheckbox } from "./PackageCheckbox";
 import { PackageIcon } from "./PackageIcon";
 import {
   PackageMenuItems,
   type PackageActionHandlers,
 } from "./PackageMenuItems";
 
+const ROW_HEIGHT = 58;
+
 interface PackageListProps extends PackageActionHandlers {
   packages: PackageItem[];
   selectedIds: Set<string>;
   overrides: Record<string, PackageOverride>;
+  scrollContainerRef: RefObject<HTMLDivElement | null>;
   reorderable?: boolean;
   onReorder?: (fromIndex: number, toIndex: number) => void;
   onRemoveFromProfile?: (id: string) => void;
@@ -35,6 +39,8 @@ interface PackageListProps extends PackageActionHandlers {
 interface PackageRowProps {
   pkg: PackageItem;
   idx: number;
+  isFirst: boolean;
+  isLast: boolean;
   selected: boolean;
   silentArgs: string;
   reorderable: boolean;
@@ -50,14 +56,11 @@ interface PackageRowProps {
   menuActionsRef: React.RefObject<PackageActionHandlers>;
 }
 
-const STATIC_PILL_GROUP =
-  "inline-flex h-8 items-center rounded-full border border-black/[0.08] bg-white/75 p-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-white/[0.12] dark:bg-white/[0.08]";
-const STATIC_PILL_BTN =
-  "inline-flex h-7 cursor-pointer items-center justify-center rounded-full px-2 text-neutral-700 dark:text-neutral-200 [&_svg]:size-3.5";
-
 const PackageRow = memo(function PackageRow({
   pkg,
   idx,
+  isFirst,
+  isLast,
   selected,
   silentArgs,
   reorderable,
@@ -72,47 +75,11 @@ const PackageRow = memo(function PackageRow({
   onContextMenu,
   menuActionsRef,
 }: PackageRowProps) {
-  const [hovered, setHovered] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [settling, setSettling] = useState(false);
-  const settleTimerRef = useRef<number | null>(null);
-
-  const scheduleSettle = useCallback(() => {
-    if (settleTimerRef.current !== null) {
-      window.clearTimeout(settleTimerRef.current);
-    }
-    setSettling(true);
-    settleTimerRef.current = window.setTimeout(() => {
-      settleTimerRef.current = null;
-      setSettling(false);
-    }, 350);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (settleTimerRef.current !== null) {
-        window.clearTimeout(settleTimerRef.current);
-      }
-    };
-  }, []);
-
-  const glassActive = hovered || menuOpen || settling;
   const hasSilent = Boolean(silentArgs);
 
   return (
     <div
       draggable={reorderable}
-      onMouseEnter={() => {
-        if (settleTimerRef.current !== null) {
-          window.clearTimeout(settleTimerRef.current);
-          settleTimerRef.current = null;
-        }
-        setHovered(true);
-      }}
-      onMouseLeave={() => {
-        setHovered(false);
-        scheduleSettle();
-      }}
       onDragStart={() => onDragStartIdx(idx)}
       onDragOver={(e) => {
         if (!reorderable) return;
@@ -126,9 +93,9 @@ const PackageRow = memo(function PackageRow({
         onQuickAction(pkg);
       }}
       onContextMenu={(e) => onContextMenu(e, pkg)}
-      className={`group flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors first:rounded-t-[16px] last:rounded-b-[16px] ${
-        idx > 0 ? "border-t border-[var(--hairline)]" : ""
-      } ${
+      className={`group flex h-[58px] cursor-pointer items-center gap-3 px-4 transition-colors ${
+        isFirst ? "rounded-t-[16px]" : "border-t border-[var(--hairline)]"
+      } ${isLast ? "rounded-b-[16px]" : ""} ${
         selected
           ? "bg-[var(--accent-soft)]"
           : "hover:bg-[var(--bg-surface-hover)]"
@@ -146,11 +113,14 @@ const PackageRow = memo(function PackageRow({
       <div
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
-        className="shrink-0"
+        className="flex h-[18px] w-[18px] shrink-0 items-center justify-center"
       >
-        <PackageCheckbox
+        <Checkbox
+          size="sm"
+          shape="circle"
+          color="#007AFF"
+          label=""
           checked={selected}
-          live={glassActive}
           onChange={() => onToggleSelect(pkg.id, false)}
         />
       </div>
@@ -217,14 +187,38 @@ const PackageRow = memo(function PackageRow({
         )}
       </div>
 
-      {/* Lazy Glass Actions (static twin at rest, live GlassButtonGroup on hover/open) */}
+      {/* Actions */}
       <div
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
         className="shrink-0"
       >
-        {glassActive ? (
-          hasRemoveFromProfile ? (
+        {hasRemoveFromProfile ? (
+          <GlassButtonGroup
+            size="sm"
+            material="clear"
+            aria-label={`${pkg.displayName} 操作`}
+          >
+            <GlassButtonGroupItem
+              onClick={() => onQuickAction(pkg)}
+              title={pkg.kind === "archive" ? "打开" : "安装"}
+              aria-label={pkg.kind === "archive" ? "打开" : "安装"}
+              className="px-2"
+            >
+              <Play fill="currentColor" />
+            </GlassButtonGroupItem>
+            <GlassButtonGroupSeparator />
+            <GlassButtonGroupItem
+              onClick={() => onRemoveFromProfile(pkg.id)}
+              title="移出此方案"
+              aria-label="移出此方案"
+              className="px-2 text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
+            >
+              <Trash2 />
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
+        ) : (
+          <GlassMenu>
             <GlassButtonGroup
               size="sm"
               material="clear"
@@ -239,84 +233,16 @@ const PackageRow = memo(function PackageRow({
                 <Play fill="currentColor" />
               </GlassButtonGroupItem>
               <GlassButtonGroupSeparator />
-              <GlassButtonGroupItem
-                onClick={() => onRemoveFromProfile(pkg.id)}
-                title="移出此方案"
-                aria-label="移出此方案"
-                className="px-2 text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
-              >
-                <Trash2 />
-              </GlassButtonGroupItem>
-            </GlassButtonGroup>
-          ) : (
-            <GlassMenu
-              open={menuOpen}
-              onOpenChange={(next) => {
-                setMenuOpen(next);
-                if (!next) scheduleSettle();
-              }}
-            >
-              <GlassButtonGroup
-                size="sm"
-                material="clear"
-                aria-label={`${pkg.displayName} 操作`}
-              >
-                <GlassButtonGroupItem
-                  onClick={() => onQuickAction(pkg)}
-                  title={pkg.kind === "archive" ? "打开" : "安装"}
-                  aria-label={pkg.kind === "archive" ? "打开" : "安装"}
-                  className="px-2"
-                >
-                  <Play fill="currentColor" />
+              <GlassMenuTrigger asChild>
+                <GlassButtonGroupItem aria-label="更多操作" className="px-2">
+                  <MoreHorizontal />
                 </GlassButtonGroupItem>
-                <GlassButtonGroupSeparator />
-                <GlassMenuTrigger asChild>
-                  <GlassButtonGroupItem aria-label="更多操作" className="px-2">
-                    <MoreHorizontal />
-                  </GlassButtonGroupItem>
-                </GlassMenuTrigger>
-              </GlassButtonGroup>
-              <GlassMenuContent align="end" className="min-w-52">
-                <PackageMenuItems pkg={pkg} {...menuActionsRef.current} />
-              </GlassMenuContent>
-            </GlassMenu>
-          )
-        ) : (
-          <div className={STATIC_PILL_GROUP}>
-            <button
-              type="button"
-              onClick={() => onQuickAction(pkg)}
-              title={pkg.kind === "archive" ? "打开" : "安装"}
-              aria-label={pkg.kind === "archive" ? "打开" : "安装"}
-              className={STATIC_PILL_BTN}
-            >
-              <Play fill="currentColor" />
-            </button>
-            <span className="mx-0.5 h-3.5 w-px bg-black/10 dark:bg-white/15" />
-            {hasRemoveFromProfile ? (
-              <button
-                type="button"
-                onClick={() => onRemoveFromProfile(pkg.id)}
-                title="移出此方案"
-                aria-label="移出此方案"
-                className={`${STATIC_PILL_BTN} text-rose-600 dark:text-rose-400`}
-              >
-                <Trash2 />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setHovered(true);
-                  setMenuOpen(true);
-                }}
-                aria-label="更多操作"
-                className={STATIC_PILL_BTN}
-              >
-                <MoreHorizontal />
-              </button>
-            )}
-          </div>
+              </GlassMenuTrigger>
+            </GlassButtonGroup>
+            <GlassMenuContent align="end" className="min-w-52">
+              <PackageMenuItems pkg={pkg} {...menuActionsRef.current} />
+            </GlassMenuContent>
+          </GlassMenu>
         )}
       </div>
     </div>
@@ -327,6 +253,7 @@ export function PackageList({
   packages,
   selectedIds,
   overrides,
+  scrollContainerRef,
   reorderable = false,
   onReorder,
   onRemoveFromProfile,
@@ -335,10 +262,22 @@ export function PackageList({
   onContextMenu,
   ...menuActions
 }: PackageListProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [overIdx, setOverIdx] = useState<number | null>(null);
   const dragStateRef = useRef({ dragIdx, overIdx, reorderable });
   dragStateRef.current = { dragIdx, overIdx, reorderable };
+
+  const { startRow, endRow, topPadding, bottomPadding } = useVirtualWindow({
+    scrollContainerRef,
+    contentRef: containerRef,
+    totalRows: packages.length,
+    rowHeight: ROW_HEIGHT,
+    overscan: 4,
+    enabled: !reorderable,
+  });
+
+  const visibleSlice = packages.slice(startRow, endRow);
 
   const callbacksRef = useRef({
     onReorder,
@@ -396,27 +335,39 @@ export function PackageList({
   );
 
   return (
-    <div className="mb-24 rounded-[16px] border border-[var(--hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]">
-      {packages.map((pkg, idx) => (
-        <PackageRow
-          key={pkg.id}
-          pkg={pkg}
-          idx={idx}
-          selected={selectedIds.has(pkg.id)}
-          silentArgs={overrides[pkg.id]?.silentArgs?.trim() ?? ""}
-          reorderable={reorderable}
-          isDragTarget={overIdx === idx && dragIdx !== idx}
-          hasRemoveFromProfile={Boolean(onRemoveFromProfile)}
-          onDragStartIdx={handleDragStartIdx}
-          onDragOverIdx={handleDragOverIdx}
-          onDragEndIdx={handleDragEndIdx}
-          onToggleSelect={stableToggleSelect}
-          onQuickAction={stableQuickAction}
-          onRemoveFromProfile={stableRemoveFromProfile}
-          onContextMenu={stableContextMenu}
-          menuActionsRef={menuActionsRef}
-        />
-      ))}
+    <div
+      ref={containerRef}
+      className="mb-24 rounded-[16px] border border-[var(--hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] backdrop-blur-md"
+    >
+      {topPadding > 0 && <div style={{ height: topPadding }} aria-hidden />}
+      {visibleSlice.map((pkg, localIdx) => {
+        const idx = startRow + localIdx;
+        return (
+          <PackageRow
+            key={pkg.id}
+            pkg={pkg}
+            idx={idx}
+            isFirst={idx === 0}
+            isLast={idx === packages.length - 1}
+            selected={selectedIds.has(pkg.id)}
+            silentArgs={overrides[pkg.id]?.silentArgs?.trim() ?? ""}
+            reorderable={reorderable}
+            isDragTarget={overIdx === idx && dragIdx !== idx}
+            hasRemoveFromProfile={Boolean(onRemoveFromProfile)}
+            onDragStartIdx={handleDragStartIdx}
+            onDragOverIdx={handleDragOverIdx}
+            onDragEndIdx={handleDragEndIdx}
+            onToggleSelect={stableToggleSelect}
+            onQuickAction={stableQuickAction}
+            onRemoveFromProfile={stableRemoveFromProfile}
+            onContextMenu={stableContextMenu}
+            menuActionsRef={menuActionsRef}
+          />
+        );
+      })}
+      {bottomPadding > 0 && (
+        <div style={{ height: bottomPadding }} aria-hidden />
+      )}
     </div>
   );
 }

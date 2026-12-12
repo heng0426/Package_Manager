@@ -161,12 +161,16 @@ export type GlassLensProps = {
   value: string | number | null
   /** Drag axis. Omit to follow `aria-orientation` / `data-orientation` on the container, or the options' layout. */
   orientation?: 'horizontal' | 'vertical'
+  /** Magnification of the clear lens while traveling (default 0.12; set 0 for wide full-width items to avoid edge ghosting). */
+  magnify?: number
   disabled?: boolean
 }
 
-export function GlassLens({ value, orientation, disabled = false }: GlassLensProps) {
+export function GlassLens({ value, orientation, magnify = 0.12, disabled = false }: GlassLensProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const syncRef = useRef<((slide: boolean) => void) | null>(null)
+  const magnifyRef = useRef(magnify)
+  magnifyRef.current = magnify
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -400,7 +404,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
               })
             },
             refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
-            magnify: 0.12 * pc,
+            magnify: magnifyRef.current * pc,
             dispersion: 0.12 * pc,
             blurCenter: lerp(0.35, 4, frost),
             blurEdge: lerp(2.2, 4, frost),

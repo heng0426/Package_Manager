@@ -1,6 +1,6 @@
 [package]
 name = "package-manager"
-version = "1.1.0"
+version = "1.1.1"
 description = "现代化 iOS 风格本地软件安装包管理工具"
 authors = ["Heng"]
 edition = "2021"

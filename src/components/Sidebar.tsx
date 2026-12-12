@@ -124,7 +124,7 @@ export function Sidebar({
 
   return (
     <aside className="ios-sidebar flex w-[244px] shrink-0 flex-col border-r border-[var(--hairline)]">
-      <div className="flex-1 overflow-x-hidden overflow-y-auto px-3.5 pt-3.5 pb-12">
+      <div className="flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable] pt-3.5 pr-2 pb-14 pl-3.5">
         <SegmentedControl<string>
           aria-label="侧边栏导航"
           orientation="vertical"
@@ -133,7 +133,7 @@ export function Sidebar({
           data-glass-host=""
           className="relative isolate flex flex-col"
         >
-          <GlassLens value={activeKey} orientation="vertical" />
+          <GlassLens value={activeKey} orientation="vertical" magnify={0} />
 
           {/* Quick Views */}
           <div className="flex flex-col gap-1.5 rounded-[24px] bg-black/[0.045] p-1.5 dark:bg-white/[0.07]">
