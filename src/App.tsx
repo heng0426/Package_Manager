@@ -1,0 +1,851 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  FolderOpen,
+  Pencil,
+  Play,
+  Trash2,
+  UploadCloud,
+  Zap,
+} from "lucide-react";
+import {
+  CreateCategoryModal,
+  MoveCategoryModal,
+  RenameModal,
+} from "./components/ActionModals";
+import { ContextMenu } from "./components/ContextMenu";
+import { DuplicatesView } from "./components/DuplicatesView";
+import { FloatingActionBar } from "./components/FloatingActionBar";
+import { PackageGrid } from "./components/PackageGrid";
+import { PackageList } from "./components/PackageList";
+import { PackageOptionsSheet } from "./components/PackageOptionsSheet";
+import {
+  AddToProfileModal,
+  ProfileEditorModal,
+} from "./components/ProfileModal";
+import { QueueDrawer } from "./components/QueueDrawer";
+import { SettingsSheet } from "./components/SettingsSheet";
+import { Sidebar } from "./components/Sidebar";
+import { TitleBar } from "./components/TitleBar";
+import { Toolbar } from "./components/Toolbar";
+import { useQueue } from "./hooks/useQueue";
+import { useRepo } from "./hooks/useRepo";
+import { useTheme } from "./hooks/useTheme";
+import { api, pickFolder } from "./lib/tauri";
+import type {
+  DeployProfile,
+  InstalledFilter,
+  NavTarget,
+  PackageItem,
+  SortKey,
+  ToastMessage,
+  ViewMode,
+} from "./types";
+
+export default function App() {
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const toastTimer = useRef<number | null>(null);
+
+  const notify = useCallback(
+    (text: string, tone: "info" | "success" | "error" = "info") => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+      setToast({ id: Date.now(), text, tone });
+      toastTimer.current = window.setTimeout(() => setToast(null), 2800);
+    },
+    [],
+  );
+
+  const {
+    snapshot,
+    loading,
+    error,
+    rescan,
+    selectRepoPath,
+    updateConfig,
+    updateProfiles,
+    updatePackageOverride,
+  } = useRepo(notify);
+
+  const queueCtrl = useQueue(rescan, notify);
+  const themeMode = snapshot?.config.theme ?? "system";
+  const resolvedTheme = useTheme(themeMode);
+
+  const [nav, setNav] = useState<NavTarget>({ type: "all" });
+  const [search, setSearch] = useState("");
+  const [installedFilter, setInstalledFilter] =
+    useState<InstalledFilter>("all");
+  const [sortKey, setSortKey] = useState<SortKey>("name");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const lastSelectedRef = useRef<string | null>(null);
+
+  const [skipInstalledInProfile, setSkipInstalledInProfile] = useState(true);
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  // Modals & Popovers
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    pkg: PackageItem;
+  } | null>(null);
+  const [optionsPkg, setOptionsPkg] = useState<PackageItem | null>(null);
+  const [renamePkg, setRenamePkg] = useState<PackageItem | null>(null);
+  const [movePkg, setMovePkg] = useState<PackageItem | null>(null);
+  const [addToProfileIds, setAddToProfileIds] = useState<string[] | null>(null);
+  const [editingProfile, setEditingProfile] = useState<
+    DeployProfile | "new" | null
+  >(null);
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const packageMap = useMemo(() => {
+    const map = new Map<string, PackageItem>();
+    for (const p of snapshot?.packages ?? []) {
+      map.set(p.id, p);
+    }
+    return map;
+  }, [snapshot]);
+
+  const activeProfile = useMemo(() => {
+    if (nav.type !== "profile" || !snapshot) return null;
+    return snapshot.config.profiles.find((p) => p.id === nav.id) ?? null;
+  }, [nav, snapshot]);
+
+  // Target category for drag-and-drop import
+  const dropCategoryId = useMemo(() => {
+    if (nav.type === "category") return nav.id;
+    const other = snapshot?.categories.find((c) => c.name.includes("其他"));
+    return other?.id ?? snapshot?.categories[0]?.id ?? "";
+  }, [nav, snapshot]);
+
+  const dropCategoryLabel = useMemo(() => {
+    const found = snapshot?.categories.find((c) => c.id === dropCategoryId);
+    return found?.name ?? "仓库根目录";
+  }, [snapshot, dropCategoryId]);
+
+  // Listen for native Tauri drag-and-drop file imports
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    void getCurrentWebview()
+      .onDragDropEvent(async (event) => {
+        if (event.payload.type === "enter" || event.payload.type === "over") {
+          setIsDragOver(true);
+        } else if (event.payload.type === "leave") {
+          setIsDragOver(false);
+        } else if (event.payload.type === "drop") {
+          setIsDragOver(false);
+          const paths = event.payload.paths;
+          if (!paths.length || !snapshot) return;
+          try {
+            const imported = await api.importFiles(paths, dropCategoryId);
+            if (imported.length > 0) {
+              notify(`已导入 ${imported.length} 个文件至「${dropCategoryLabel}」`, "success");
+              await rescan();
+            }
+          } catch (e) {
+            notify(String(e), "error");
+          }
+        }
+      })
+      .then((fn) => {
+        unlisten = fn;
+      });
+    return () => {
+      unlisten?.();
+    };
+  }, [snapshot, dropCategoryId, dropCategoryLabel, notify, rescan]);
+
+  const visiblePackages = useMemo(() => {
+    if (!snapshot) return [];
+    let list: PackageItem[] = [];
+
+    if (nav.type === "profile") {
+      if (!activeProfile) return [];
+      list = activeProfile.items
+        .map((id) => packageMap.get(id))
+        .filter((p): p is PackageItem => Boolean(p));
+    } else if (nav.type === "category") {
+      list = snapshot.packages.filter((p) => p.categoryId === nav.id);
+    } else if (nav.type === "uninstalled") {
+      list = snapshot.packages.filter((p) => !p.installed);
+    } else {
+      list = snapshot.packages;
+    }
+
+    if (nav.type !== "uninstalled" && nav.type !== "profile") {
+      if (installedFilter === "uninstalled") {
+        list = list.filter((p) => !p.installed);
+      } else if (installedFilter === "installed") {
+        list = list.filter((p) => p.installed);
+      }
+    }
+
+    const q = search.trim().toLowerCase();
+    if (q) {
+      list = list.filter(
+        (p) =>
+          p.displayName.toLowerCase().includes(q) ||
+          p.fileName.toLowerCase().includes(q) ||
+          p.categoryName.toLowerCase().includes(q) ||
+          (p.version?.toLowerCase().includes(q) ?? false),
+      );
+    }
+
+    if (nav.type === "profile") {
+      // Preserve explicit user install order in profiles
+      return list;
+    }
+
+    const sorted = [...list];
+    if (sortKey === "size") {
+      sorted.sort((a, b) => b.sizeBytes - a.sizeBytes);
+    } else if (sortKey === "modified") {
+      sorted.sort((a, b) => b.modifiedAt - a.modifiedAt);
+    } else {
+      sorted.sort((a, b) =>
+        a.displayName.localeCompare(b.displayName, "zh-CN", { sensitivity: "base" }),
+      );
+    }
+    return sorted;
+  }, [snapshot, nav, activeProfile, packageMap, installedFilter, search, sortKey]);
+
+  const filteredDuplicates = useMemo(() => {
+    if (!snapshot) return [];
+    const q = search.trim().toLowerCase();
+    if (!q) return snapshot.duplicates;
+    return snapshot.duplicates.filter(
+      (g) =>
+        g.displayName.toLowerCase().includes(q) ||
+        g.itemIds.some((id) => id.toLowerCase().includes(q)),
+    );
+  }, [snapshot, search]);
+
+  // Keyboard shortcuts: Escape clears selection, Ctrl+A selects visible
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        document.activeElement instanceof HTMLInputElement ||
+        document.activeElement instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      if (e.key === "Escape") {
+        setSelectedIds(new Set());
+        setContextMenu(null);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+        if (nav.type !== "duplicates" && visiblePackages.length > 0) {
+          e.preventDefault();
+          setSelectedIds(new Set(visiblePackages.map((p) => p.id)));
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [nav.type, visiblePackages]);
+
+  const handleSelectNav = (next: NavTarget) => {
+    setNav(next);
+    setSelectedIds(new Set());
+    lastSelectedRef.current = null;
+  };
+
+  const handleToggleSelect = (id: string, shiftKey: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (shiftKey && lastSelectedRef.current) {
+        const ids = visiblePackages.map((p) => p.id);
+        const start = ids.indexOf(lastSelectedRef.current);
+        const end = ids.indexOf(id);
+        if (start !== -1 && end !== -1) {
+          const [lo, hi] = start < end ? [start, end] : [end, start];
+          for (let i = lo; i <= hi; i++) next.add(ids[i]);
+          return next;
+        }
+      }
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      lastSelectedRef.current = id;
+      return next;
+    });
+  };
+
+  const handleQuickAction = async (pkg: PackageItem) => {
+    if (!snapshot) return;
+    if (pkg.kind === "archive") {
+      const ov = snapshot.config.packageOverrides[pkg.id];
+      const action = ov?.archiveAction ?? snapshot.config.defaultArchiveAction;
+      if (action === "extract") {
+        await handleExtractPackage(pkg);
+        return;
+      }
+    }
+    try {
+      await api.launchPackage(pkg.id, null, true);
+      notify(`已启动 ${pkg.displayName}`, "success");
+    } catch (e) {
+      notify(String(e), "error");
+    }
+  };
+
+  const handleLaunchPackage = async (pkg: PackageItem, admin = false) => {
+    try {
+      await api.launchPackage(pkg.id, admin ? true : null, true);
+      notify(`已启动 ${pkg.displayName}`, "success");
+    } catch (e) {
+      notify(String(e), "error");
+    }
+  };
+
+  const handleExtractPackage = async (pkg: PackageItem) => {
+    try {
+      notify(`正在解压 ${pkg.displayName}...`, "info");
+      const dest = await api.extractPackage(pkg.id, null);
+      notify(`已解压至 ${dest}`, "success");
+    } catch (e) {
+      notify(String(e), "error");
+    }
+  };
+
+  const handleTrash = async (ids: string[]) => {
+    if (!ids.length) return;
+    try {
+      const count = await api.trashPackages(ids);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        for (const id of ids) next.delete(id);
+        return next;
+      });
+      notify(`已将 ${count} 个文件移入回收站`, "success");
+      await rescan();
+    } catch (e) {
+      notify(String(e), "error");
+    }
+  };
+
+  const handleRename = async (pkg: PackageItem, newName: string) => {
+    try {
+      await api.renamePackage(pkg.id, newName);
+      notify("已重命名", "success");
+      await rescan();
+    } catch (e) {
+      notify(String(e), "error");
+    }
+  };
+
+  const handleMove = async (pkg: PackageItem, targetCategoryId: string) => {
+    try {
+      await api.movePackage(pkg.id, targetCategoryId);
+      notify("已移动分类", "success");
+      await rescan();
+    } catch (e) {
+      notify(String(e), "error");
+    }
+  };
+
+  const handleCreateCategory = async (folderName: string) => {
+    try {
+      const id = await api.createCategory(folderName);
+      notify(`已创建分类「${id}」`, "success");
+      await rescan();
+      setNav({ type: "category", id });
+    } catch (e) {
+      notify(String(e), "error");
+    }
+  };
+
+  const handleSaveProfile = async (name: string, icon: string) => {
+    if (!snapshot) return;
+    const profiles = [...snapshot.config.profiles];
+    if (editingProfile === "new") {
+      const id = `profile-${Date.now()}`;
+      profiles.push({ id, name, icon, items: [] });
+      await updateProfiles(profiles);
+      setNav({ type: "profile", id });
+      notify(`已创建方案「${name}」`, "success");
+    } else if (editingProfile) {
+      const updated = profiles.map((p) =>
+        p.id === editingProfile.id ? { ...p, name, icon } : p,
+      );
+      await updateProfiles(updated);
+      notify("方案已更新", "success");
+    }
+  };
+
+  const handleDeleteProfile = async (profile: DeployProfile) => {
+    if (!snapshot) return;
+    const updated = snapshot.config.profiles.filter((p) => p.id !== profile.id);
+    await updateProfiles(updated);
+    setNav({ type: "all" });
+    notify(`已删除方案「${profile.name}」`, "info");
+  };
+
+  const handleAddToExistingProfile = async (profileId: string, ids: string[]) => {
+    if (!snapshot) return;
+    const updated = snapshot.config.profiles.map((p) => {
+      if (p.id !== profileId) return p;
+      const merged = [...p.items];
+      for (const id of ids) {
+        if (!merged.includes(id)) merged.push(id);
+      }
+      return { ...p, items: merged };
+    });
+    await updateProfiles(updated);
+    notify(`已加入方案`, "success");
+  };
+
+  const handleCreateAndAddProfile = async (name: string, ids: string[]) => {
+    if (!snapshot) return;
+    const id = `profile-${Date.now()}`;
+    const updated = [
+      ...snapshot.config.profiles,
+      { id, name, icon: "sparkles", items: ids },
+    ];
+    await updateProfiles(updated);
+    notify(`已新建方案「${name}」并加入 ${ids.length} 项`, "success");
+  };
+
+  const handleReorderProfile = async (fromIdx: number, toIdx: number) => {
+    if (!snapshot || !activeProfile) return;
+    const items = [...activeProfile.items];
+    const [moved] = items.splice(fromIdx, 1);
+    items.splice(toIdx, 0, moved);
+    const updated = snapshot.config.profiles.map((p) =>
+      p.id === activeProfile.id ? { ...p, items } : p,
+    );
+    await updateProfiles(updated);
+  };
+
+  const handleRemoveFromProfile = async (pkgId: string) => {
+    if (!snapshot || !activeProfile) return;
+    const updated = snapshot.config.profiles.map((p) =>
+      p.id === activeProfile.id
+        ? { ...p, items: p.items.filter((i) => i !== pkgId) }
+        : p,
+    );
+    await updateProfiles(updated);
+  };
+
+  const handleDeployProfile = (mode: "sequential" | "parallel") => {
+    if (!activeProfile) return;
+    const targetIds = visiblePackages
+      .filter((p) => (skipInstalledInProfile ? !p.installed : true))
+      .map((p) => p.id);
+    if (targetIds.length === 0) {
+      notify("方案内所有软件均已安装", "info");
+      return;
+    }
+    void queueCtrl.start(targetIds, mode, true);
+  };
+
+  const handleToggleTheme = () => {
+    if (!snapshot) return;
+    const next = resolvedTheme === "dark" ? "light" : "dark";
+    void updateConfig({ ...snapshot.config, theme: next });
+  };
+
+  const handlePickInitialRepo = async () => {
+    const picked = await pickFolder("选择软件仓库根目录");
+    if (picked) await selectRepoPath(picked);
+  };
+
+  const viewTitle = useMemo(() => {
+    if (nav.type === "all") return "全部软件";
+    if (nav.type === "uninstalled") return "未安装";
+    if (nav.type === "duplicates") return "重复检测";
+    if (nav.type === "profile") return activeProfile?.name ?? "装机方案";
+    return (
+      snapshot?.categories.find((c) => c.id === nav.id)?.name ?? nav.id
+    );
+  }, [nav, activeProfile, snapshot]);
+
+  const orderedSelectedIds = useMemo(() => {
+    // Preserve current view order when starting a batch install
+    const visibleOrder = visiblePackages
+      .filter((p) => selectedIds.has(p.id))
+      .map((p) => p.id);
+    const extras = [...selectedIds].filter((id) => !visibleOrder.includes(id));
+    return [...visibleOrder, ...extras];
+  }, [visiblePackages, selectedIds]);
+
+  const allVisibleSelected =
+    visiblePackages.length > 0 &&
+    visiblePackages.every((p) => selectedIds.has(p.id));
+
+  const uninstalledCount = useMemo(
+    () => (snapshot?.packages ?? []).filter((p) => !p.installed).length,
+    [snapshot],
+  );
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <TitleBar
+        repoPath={snapshot?.repoPath ?? null}
+        onRevealRepo={() => {
+          if (snapshot) void api.revealInExplorer(snapshot.repoPath);
+        }}
+      />
+
+      {!snapshot && !loading ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8">
+          <div className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-[var(--accent-soft)] text-[var(--accent)]">
+            <FolderOpen size={30} />
+          </div>
+          <div className="text-[16px] font-semibold">未找到软件仓库目录</div>
+          {error && (
+            <div className="text-[13px] text-[var(--red)]">{error}</div>
+          )}
+          <button
+            type="button"
+            onClick={handlePickInitialRepo}
+            className="h-9 rounded-full bg-[var(--accent)] px-5 text-[13px] font-semibold text-white hover:bg-[var(--accent-hover)]"
+          >
+            选择仓库目录
+          </button>
+        </div>
+      ) : (
+        <div className="relative flex min-h-0 flex-1 overflow-hidden">
+          <Sidebar
+            nav={nav}
+            onSelectNav={handleSelectNav}
+            totalCount={snapshot?.packages.length ?? 0}
+            uninstalledCount={uninstalledCount}
+            duplicateCount={snapshot?.duplicates.length ?? 0}
+            profiles={snapshot?.config.profiles ?? []}
+            categories={snapshot?.categories ?? []}
+            resolvedTheme={resolvedTheme}
+            onToggleTheme={handleToggleTheme}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onRefresh={() => {
+              void rescan().then(() => notify("已刷新仓库与已装状态", "success"));
+            }}
+            onCreateProfile={() => setEditingProfile("new")}
+            onCreateCategory={() => setCreatingCategory(true)}
+          />
+
+          <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+            <Toolbar
+              title={viewTitle}
+              count={
+                nav.type === "duplicates"
+                  ? filteredDuplicates.length
+                  : visiblePackages.length
+              }
+              search={search}
+              onSearchChange={setSearch}
+              showInstalledSegment={
+                nav.type === "all" || nav.type === "category"
+              }
+              installedFilter={installedFilter}
+              onInstalledFilterChange={setInstalledFilter}
+              sortKey={sortKey}
+              onSortKeyChange={setSortKey}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              showViewControls={
+                nav.type !== "duplicates" && nav.type !== "profile"
+              }
+              queue={queueCtrl.queue}
+              onOpenQueue={() => queueCtrl.setDrawerOpen(true)}
+            />
+
+            {/* Deploy Profile Action Bar */}
+            {nav.type === "profile" && activeProfile && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-surface)]/70 px-6 py-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDeployProfile("sequential")}
+                    className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[12.5px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--accent-hover)]"
+                  >
+                    <Play size={12} fill="currentColor" />
+                    <span>一键队列安装</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeployProfile("parallel")}
+                    className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--bg-surface-secondary)] px-3.5 text-[12.5px] font-medium text-[var(--text-primary)] hover:opacity-85"
+                  >
+                    <Zap size={13} />
+                    <span>全部同时打开</span>
+                  </button>
+
+                  <label className="ml-2 flex cursor-pointer items-center gap-2 text-[12.5px] text-[var(--text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={skipInstalledInProfile}
+                      onChange={(e) =>
+                        setSkipInstalledInProfile(e.target.checked)
+                      }
+                      className="accent-[var(--accent)]"
+                    />
+                    <span>跳过已安装</span>
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setEditingProfile(activeProfile)}
+                    className="flex h-8 items-center gap-1 rounded-[9px] px-2.5 text-[12px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <Pencil size={13} />
+                    <span>编辑</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteProfile(activeProfile)}
+                    className="flex h-8 items-center gap-1 rounded-[9px] px-2.5 text-[12px] font-medium text-[var(--red)] hover:bg-[var(--red-soft)]"
+                  >
+                    <Trash2 size={13} />
+                    <span>删除</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Main Scroll Viewport */}
+            <div className="flex-1 overflow-y-auto px-6 pt-5">
+              {loading && !snapshot ? (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(236px,1fr))] gap-3.5">
+                  {Array.from({ length: 12 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="h-[112px] animate-pulse rounded-[16px] bg-[var(--bg-surface)]"
+                    />
+                  ))}
+                </div>
+              ) : nav.type === "duplicates" ? (
+                <DuplicatesView
+                  groups={filteredDuplicates}
+                  packageMap={packageMap}
+                  onTrashItem={(pkg) => void handleTrash([pkg.id])}
+                  onRevealItem={(pkg) => void api.revealInExplorer(pkg.fullPath)}
+                />
+              ) : visiblePackages.length === 0 ? (
+                <div className="flex h-64 flex-col items-center justify-center gap-2 text-[var(--text-tertiary)]">
+                  <span className="text-[14px] font-medium text-[var(--text-secondary)]">
+                    {nav.type === "profile"
+                      ? "此方案暂无软件，可在软件列表勾选后点「加入方案」"
+                      : "没有匹配的软件包"}
+                  </span>
+                </div>
+              ) : nav.type === "profile" || viewMode === "list" ? (
+                <PackageList
+                  packages={visiblePackages}
+                  selectedIds={selectedIds}
+                  overrides={snapshot?.config.packageOverrides ?? {}}
+                  reorderable={nav.type === "profile"}
+                  onReorder={(from, to) => void handleReorderProfile(from, to)}
+                  onRemoveFromProfile={
+                    nav.type === "profile"
+                      ? (id) => void handleRemoveFromProfile(id)
+                      : undefined
+                  }
+                  onToggleSelect={handleToggleSelect}
+                  onQuickAction={(pkg) => void handleQuickAction(pkg)}
+                  onContextMenu={(e, pkg) => {
+                    e.preventDefault();
+                    setContextMenu({ x: e.clientX, y: e.clientY, pkg });
+                  }}
+                />
+              ) : (
+                <PackageGrid
+                  packages={visiblePackages}
+                  selectedIds={selectedIds}
+                  overrides={snapshot?.config.packageOverrides ?? {}}
+                  onToggleSelect={handleToggleSelect}
+                  onQuickAction={(pkg) => void handleQuickAction(pkg)}
+                  onContextMenu={(e, pkg) => {
+                    e.preventDefault();
+                    setContextMenu({ x: e.clientX, y: e.clientY, pkg });
+                  }}
+                />
+              )}
+            </div>
+          </main>
+
+          {/* Drag-and-Drop Import Overlay */}
+          <AnimatePresence>
+            {isDragOver && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[var(--accent)]/12 backdrop-blur-sm"
+              >
+                <div className="ios-glass flex flex-col items-center gap-2.5 rounded-[24px] border-2 border-dashed border-[var(--accent)] px-10 py-8 shadow-2xl">
+                  <UploadCloud size={36} className="text-[var(--accent)]" />
+                  <div className="text-[15px] font-semibold text-[var(--text-primary)]">
+                    松手导入至「{dropCategoryLabel}」
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
+      {/* Dynamic Island Floating Selection Action Bar */}
+      <FloatingActionBar
+        selectedCount={selectedIds.size}
+        allSelected={allVisibleSelected}
+        onStartSequential={() => {
+          void queueCtrl.start(orderedSelectedIds, "sequential", true);
+          setSelectedIds(new Set());
+        }}
+        onStartParallel={() => {
+          void queueCtrl.start(orderedSelectedIds, "parallel", true);
+          setSelectedIds(new Set());
+        }}
+        onAddToProfile={() => setAddToProfileIds(orderedSelectedIds)}
+        onToggleSelectAll={() => {
+          if (allVisibleSelected) {
+            setSelectedIds(new Set());
+          } else {
+            setSelectedIds(new Set(visiblePackages.map((p) => p.id)));
+          }
+        }}
+        onTrashSelected={() => void handleTrash(orderedSelectedIds)}
+        onClearSelection={() => setSelectedIds(new Set())}
+      />
+
+      {/* Slide-over Queue Drawer */}
+      <QueueDrawer
+        open={queueCtrl.drawerOpen}
+        queue={queueCtrl.queue}
+        onClose={() => queueCtrl.setDrawerOpen(false)}
+        onPause={queueCtrl.pause}
+        onResume={queueCtrl.resume}
+        onSkip={queueCtrl.skip}
+        onCancel={queueCtrl.cancel}
+        onClear={() => void queueCtrl.clear()}
+      />
+
+      {/* Right-click Context Menu */}
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          pkg={contextMenu.pkg}
+          onClose={() => setContextMenu(null)}
+          onLaunch={(pkg, admin) => void handleLaunchPackage(pkg, admin)}
+          onExtract={(pkg) => void handleExtractPackage(pkg)}
+          onOpenOptions={(pkg) => setOptionsPkg(pkg)}
+          onAddToProfile={(pkg) => setAddToProfileIds([pkg.id])}
+          onMove={(pkg) => setMovePkg(pkg)}
+          onRename={(pkg) => setRenamePkg(pkg)}
+          onReveal={(pkg) => void api.revealInExplorer(pkg.fullPath)}
+          onTrash={(pkg) => void handleTrash([pkg.id])}
+        />
+      )}
+
+      {/* Package Options Sheet */}
+      {optionsPkg && snapshot && (
+        <PackageOptionsSheet
+          pkg={optionsPkg}
+          initial={snapshot.config.packageOverrides[optionsPkg.id]}
+          defaultArchiveAction={snapshot.config.defaultArchiveAction}
+          portableExtractRoot={snapshot.config.portableExtractRoot}
+          onClose={() => setOptionsPkg(null)}
+          onSave={(ov) => void updatePackageOverride(optionsPkg.id, ov)}
+        />
+      )}
+
+      {/* Profile Modals */}
+      {editingProfile && (
+        <ProfileEditorModal
+          initial={editingProfile === "new" ? undefined : editingProfile}
+          onClose={() => setEditingProfile(null)}
+          onSave={(name, icon) => void handleSaveProfile(name, icon)}
+        />
+      )}
+
+      {addToProfileIds && snapshot && (
+        <AddToProfileModal
+          profiles={snapshot.config.profiles}
+          packageIds={addToProfileIds}
+          onClose={() => setAddToProfileIds(null)}
+          onAddToExisting={(pid, ids) =>
+            void handleAddToExistingProfile(pid, ids)
+          }
+          onCreateAndAdd={(name, ids) =>
+            void handleCreateAndAddProfile(name, ids)
+          }
+        />
+      )}
+
+      {/* File Management Modals */}
+      {renamePkg && (
+        <RenameModal
+          pkg={renamePkg}
+          onClose={() => setRenamePkg(null)}
+          onConfirm={(newName) => void handleRename(renamePkg, newName)}
+        />
+      )}
+
+      {movePkg && snapshot && (
+        <MoveCategoryModal
+          pkg={movePkg}
+          categories={snapshot.categories}
+          onClose={() => setMovePkg(null)}
+          onSelectCategory={(catId) => void handleMove(movePkg, catId)}
+        />
+      )}
+
+      {creatingCategory && (
+        <CreateCategoryModal
+          onClose={() => setCreatingCategory(false)}
+          onConfirm={(name) => void handleCreateCategory(name)}
+        />
+      )}
+
+      {/* Settings Sheet */}
+      {settingsOpen && snapshot && (
+        <SettingsSheet
+          repoPath={snapshot.repoPath}
+          config={snapshot.config}
+          onClose={() => setSettingsOpen(false)}
+          onSwitchRepo={(path) => {
+            setSettingsOpen(false);
+            void selectRepoPath(path);
+          }}
+          onUpdateConfig={(next) => void updateConfig(next)}
+        />
+      )}
+
+      {/* Top iOS Pill Toast */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key={toast.id}
+            initial={{ y: -24, opacity: 0, scale: 0.94 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: -20, opacity: 0, scale: 0.94 }}
+            transition={{ type: "spring", stiffness: 460, damping: 32 }}
+            className="pointer-events-none fixed left-1/2 top-14 z-[60] -translate-x-1/2"
+          >
+            <div
+              className="flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-white backdrop-blur-xl"
+              style={{
+                background:
+                  toast.tone === "error"
+                    ? "rgba(255, 59, 48, 0.92)"
+                    : "var(--bg-pill-dark)",
+                boxShadow: "var(--shadow-float)",
+              }}
+            >
+              {toast.tone === "success" && (
+                <span className="h-2 w-2 rounded-full bg-[#30D158]" />
+              )}
+              <span>{toast.text}</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
