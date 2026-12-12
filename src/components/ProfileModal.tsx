@@ -179,29 +179,44 @@ export function AddToProfileModal({
           选择已有装机方案，或直接创建新方案并加入所选软件。
         </GlassDialogDescription>
 
-        <div className="mt-3 min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
-          {profiles.map((p) => {
-            const alreadyAll =
-              activeIds.length > 0 &&
-              activeIds.every((id) => p.items.includes(id));
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => {
-                  onAddToExisting(p.id, activeIds);
-                  onClose();
-                }}
-                className="flex w-full items-center justify-between rounded-[12px] bg-black/5 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--accent-soft)] dark:bg-white/6"
-              >
-                <span className="text-[13px] font-semibold">{p.name}</span>
-                <span className="flex items-center gap-1.5 tabular-nums text-[12px] opacity-65">
-                  {alreadyAll && <Check size={14} className="text-[var(--green)]" />}
-                  {p.items.length} 项
-                </span>
-              </button>
-            );
-          })}
+        <div className="-mx-[22px] mt-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[22px] py-1">
+          {profiles.length === 0 ? (
+            <div className="py-4 text-center text-[13px] opacity-60">
+              暂无已有方案，请在下方输入名称新建
+            </div>
+          ) : (
+            <div
+              role="list"
+              aria-label="已有装机方案"
+              className="flex flex-col gap-1 rounded-[18px] bg-black/[0.045] p-1.5 dark:bg-white/[0.06]"
+            >
+              {profiles.map((p) => {
+                const alreadyAll =
+                  activeIds.length > 0 &&
+                  activeIds.every((id) => p.items.includes(id));
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-glass-pick=""
+                    onClick={() => {
+                      onAddToExisting(p.id, activeIds);
+                      onClose();
+                    }}
+                    className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[12px] px-3 text-[13.5px] font-medium transition-colors outline-none hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
+                  >
+                    <span className="truncate font-semibold">{p.name}</span>
+                    <span className="ml-2 flex shrink-0 items-center gap-1.5 tabular-nums text-[12px] opacity-65">
+                      {alreadyAll && (
+                        <Check size={14} className="text-[var(--green)]" />
+                      )}
+                      {p.items.length} 项
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="mt-3 flex items-center gap-2 pt-1">

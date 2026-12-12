@@ -114,32 +114,39 @@ export function MoveCategoryModal({
           {activePkg?.displayName}
         </GlassDialogDescription>
 
-        <div className="mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
+        <div className="-mx-[22px] mt-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[22px] py-1">
           {targets.length === 0 ? (
             <div className="py-6 text-center text-[13px] opacity-60">
               暂无其他分类目录
             </div>
           ) : (
-            targets.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  if (!activePkg) return;
-                  onSelectCategory(activePkg, cat.id);
-                  onClose();
-                }}
-                className="flex w-full items-center justify-between rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Folder size={15} />
-                  <span>{cat.name}</span>
-                </span>
-                <span className="tabular-nums text-[12px] opacity-60">
-                  {cat.count}
-                </span>
-              </button>
-            ))
+            <div
+              role="list"
+              aria-label="选择目标分类"
+              className="flex flex-col gap-1 rounded-[18px] bg-black/[0.045] p-1.5 dark:bg-white/[0.06]"
+            >
+              {targets.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  data-glass-pick=""
+                  onClick={() => {
+                    if (!activePkg) return;
+                    onSelectCategory(activePkg, cat.id);
+                    onClose();
+                  }}
+                  className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[12px] px-3 text-[13.5px] font-medium transition-colors outline-none hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Folder size={15} className="shrink-0 opacity-75" />
+                    <span className="truncate">{cat.name}</span>
+                  </span>
+                  <span className="ml-2 shrink-0 tabular-nums text-[12px] opacity-60">
+                    {cat.count}
+                  </span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
 

@@ -16,6 +16,7 @@ import {
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
 } from "@/components/liquid-glass/glass-button-group";
+import { GlassCard } from "@/components/liquid-glass/glass-card";
 import {
   GlassDialog,
   GlassDialogClose,
@@ -35,6 +36,7 @@ import { DuplicatesView } from "./components/DuplicatesView";
 import { FloatingActionBar } from "./components/FloatingActionBar";
 import { PackageGrid } from "./components/PackageGrid";
 import { PackageList } from "./components/PackageList";
+import type { PackageActionHandlers } from "./components/PackageMenuItems";
 import { PackageOptionsSheet } from "./components/PackageOptionsSheet";
 import {
   AddToProfileModal,
@@ -522,6 +524,17 @@ export default function App() {
   const singleTrashPkg =
     trashTargetIds.length === 1 ? packageMap.get(trashTargetIds[0]) : undefined;
 
+  const packageActionHandlers: PackageActionHandlers = {
+    onLaunch: (pkg, admin) => void handleLaunchPackage(pkg, admin),
+    onExtract: (pkg) => void handleExtractPackage(pkg),
+    onOpenOptions: (pkg) => setOptionsPkg(pkg),
+    onAddToProfile: (pkg) => setAddToProfileIds([pkg.id]),
+    onMove: (pkg) => setMovePkg(pkg),
+    onRename: (pkg) => setRenamePkg(pkg),
+    onReveal: (pkg) => void api.revealInExplorer(pkg.fullPath),
+    onTrash: (pkg) => requestTrash([pkg.id]),
+  };
+
   return (
     <div className="app-ambient-bg flex h-screen flex-col overflow-hidden text-[var(--text-primary)]">
       <TitleBar
@@ -656,7 +669,7 @@ export default function App() {
             )}
 
             {/* Main Scroll Viewport */}
-            <div className="flex-1 overflow-y-auto px-6 pt-5">
+            <div className="flex-1 overflow-x-hidden overflow-y-auto px-6 pt-5">
               {loading && !snapshot ? (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(236px,1fr))] gap-3.5">
                   {Array.from({ length: 12 }).map((_, i) => (
@@ -699,6 +712,7 @@ export default function App() {
                     e.preventDefault();
                     setContextMenu({ x: e.clientX, y: e.clientY, pkg });
                   }}
+                  {...packageActionHandlers}
                 />
               ) : (
                 <PackageGrid
@@ -711,6 +725,7 @@ export default function App() {
                     e.preventDefault();
                     setContextMenu({ x: e.clientX, y: e.clientY, pkg });
                   }}
+                  {...packageActionHandlers}
                 />
               )}
             </div>
@@ -725,12 +740,14 @@ export default function App() {
                 exit={{ opacity: 0 }}
                 className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[var(--accent)]/12 backdrop-blur-sm"
               >
-                <div className="ios-glass flex flex-col items-center gap-2.5 rounded-[24px] border-2 border-dashed border-[var(--accent)] px-10 py-8 shadow-2xl">
+                <GlassCard
+                  className="relative flex flex-col items-center gap-2.5 rounded-[24px]! px-10 py-8"
+                >
                   <UploadCloud size={36} className="text-[var(--accent)]" />
                   <div className="text-[15px] font-semibold text-[var(--text-primary)]">
                     松手导入至「{dropCategoryLabel}」
                   </div>
-                </div>
+                </GlassCard>
               </motion.div>
             )}
           </AnimatePresence>
@@ -774,22 +791,11 @@ export default function App() {
       />
 
       {/* Right-click Context Menu */}
-      {contextMenu && (
-        <ContextMenu
-          x={contextMenu.x}
-          y={contextMenu.y}
-          pkg={contextMenu.pkg}
-          onClose={() => setContextMenu(null)}
-          onLaunch={(pkg, admin) => void handleLaunchPackage(pkg, admin)}
-          onExtract={(pkg) => void handleExtractPackage(pkg)}
-          onOpenOptions={(pkg) => setOptionsPkg(pkg)}
-          onAddToProfile={(pkg) => setAddToProfileIds([pkg.id])}
-          onMove={(pkg) => setMovePkg(pkg)}
-          onRename={(pkg) => setRenamePkg(pkg)}
-          onReveal={(pkg) => void api.revealInExplorer(pkg.fullPath)}
-          onTrash={(pkg) => requestTrash([pkg.id])}
-        />
-      )}
+      <ContextMenu
+        menu={contextMenu}
+        onClose={() => setContextMenu(null)}
+        {...packageActionHandlers}
+      />
 
       {/* Package Options Sheet */}
       <PackageOptionsSheet

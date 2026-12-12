@@ -18,6 +18,7 @@ import {
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
 } from "@/components/liquid-glass/glass-button-group";
+import { GlassCard } from "@/components/liquid-glass/glass-card";
 import type { QueueState } from "../types";
 
 interface QueueDrawerProps {
@@ -67,11 +68,13 @@ export function QueueDrawer({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 380, opacity: 0.6 }}
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            className="ios-glass fixed bottom-3 right-3 top-14 z-50 flex w-[360px] flex-col overflow-hidden rounded-[22px] border border-[var(--border)]"
-            style={{ boxShadow: "var(--shadow-float)" }}
+            className="fixed bottom-3 right-3 top-14 z-50 flex w-[360px]"
           >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-[var(--hairline)] px-4 py-3.5">
+            <GlassCard
+              className="relative flex h-full w-full flex-col rounded-[22px]!"
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-[var(--hairline)] px-4 py-3.5">
               <div className="flex items-center gap-2">
                 <h2 className="m-0 text-[15px] font-semibold text-[var(--text-primary)]">
                   安装队列
@@ -178,7 +181,7 @@ export function QueueDrawer({
             )}
 
             {/* Queue Items */}
-            <div className="flex-1 overflow-y-auto px-3 py-2.5">
+            <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-2.5">
               {total === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-[var(--text-tertiary)]">
                   <FastForward size={28} strokeWidth={1.6} />
@@ -192,7 +195,7 @@ export function QueueDrawer({
                       className={`flex items-start gap-2.5 rounded-[12px] px-3 py-2.5 transition-colors ${
                         item.status === "running"
                           ? "bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/30"
-                          : "bg-[var(--bg-surface)]"
+                          : "bg-black/4 dark:bg-white/6"
                       }`}
                     >
                       <div className="mt-0.5 shrink-0">
@@ -229,6 +232,7 @@ export function QueueDrawer({
                 </div>
               )}
             </div>
+            </GlassCard>
           </motion.aside>
         </>
       )}

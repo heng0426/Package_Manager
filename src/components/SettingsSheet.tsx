@@ -67,7 +67,7 @@ export function SettingsSheet({
           管理软件仓库目录、便携解压路径与外观主题偏好。
         </GlassDialogDescription>
 
-        <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+        <div className="-mx-[22px] mt-4 min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-[22px] pt-1 pb-2">
           {/* Repo Path */}
           <div>
             <label className="mb-1.5 block text-[12px] font-semibold opacity-70">

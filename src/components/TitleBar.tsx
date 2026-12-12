@@ -10,6 +10,11 @@ import {
   X,
 } from "lucide-react";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+} from "@/components/liquid-glass/glass-button-group";
 import pkg from "../../package.json";
 
 interface TitleBarProps {
@@ -96,36 +101,33 @@ export function TitleBar({ repoPath, onRevealRepo }: TitleBarProps) {
 
       <div data-tauri-drag-region className="flex-1 self-stretch" />
 
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
+      <GlassButtonGroup size="sm" material="clear" aria-label="窗口控制">
+        <GlassButtonGroupItem
           onClick={handleMinimize}
           aria-label="最小化"
-          className="flex h-7 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-secondary)] hover:text-[var(--text-primary)]"
+          title="最小化"
+          className="px-2.5"
         >
-          <Minus size={14} strokeWidth={2} />
-        </button>
-        <button
-          type="button"
+          <Minus />
+        </GlassButtonGroupItem>
+        <GlassButtonGroupItem
           onClick={handleToggleMax}
           aria-label={maximized ? "还原" : "最大化"}
-          className="flex h-7 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-secondary)] hover:text-[var(--text-primary)]"
+          title={maximized ? "还原" : "最大化"}
+          className="px-2.5"
         >
-          {maximized ? (
-            <Copy size={12} strokeWidth={2} />
-          ) : (
-            <Square size={12} strokeWidth={2} />
-          )}
-        </button>
-        <button
-          type="button"
+          {maximized ? <Copy /> : <Square />}
+        </GlassButtonGroupItem>
+        <GlassButtonGroupSeparator />
+        <GlassButtonGroupItem
           onClick={handleClose}
           aria-label="关闭"
-          className="flex h-7 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--red)] hover:text-white"
+          title="关闭"
+          className="px-2.5 text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
         >
-          <X size={14} strokeWidth={2.2} />
-        </button>
-      </div>
+          <X />
+        </GlassButtonGroupItem>
+      </GlassButtonGroup>
     </header>
   );
 }

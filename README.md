@@ -1,6 +1,6 @@
 # Package Manager（软件仓库管理工具）
 
-> 当前版本：**V1.0.0**
+> 当前版本：**V1.1.0**
 
 一款面向 **Windows 重装系统快速部署** 场景的现代化 iOS 风格本地安装包管理工具，基于 **Tauri 2（Rust + React / TypeScript）** 构建。编译后为约 **5 MB 绿色便携单文件 `.exe`**，可直接放进本地软件仓库目录中，重装 Windows 10/11 后双击零依赖运行。
 
@@ -28,7 +28,7 @@
 
 ### 方式一：直接下载便携版（推荐）
 
-1. 从 [Releases](https://github.com/heng0426/Package_Manager/releases) 下载 `PackageManager-V1.0.0-win-x64.exe`。
+1. 从 [Releases](https://github.com/heng0426/Package_Manager/releases) 下载 `PackageManager-V1.1.0-win-x64.exe`。
 2. 将其直接放入你的本地软件仓库根目录（例如 `E:\软件仓库\`），双击运行即可自动识别当前仓库目录。
    - 若放在其他位置，程序也会自动尝试打开 `E:\软件仓库`，或在「设置」中手动切换仓库目录。
 
