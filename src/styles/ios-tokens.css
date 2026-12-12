@@ -1,14 +1,15 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
-  --bg-canvas: #f2f2f7;
-  --bg-sidebar: rgba(247, 247, 251, 0.86);
-  --bg-surface: #ffffff;
-  --bg-surface-hover: #f9f9fb;
-  --bg-surface-secondary: #e9e9ef;
-  --bg-glass: rgba(255, 255, 255, 0.80);
-  --bg-pill-dark: rgba(28, 28, 30, 0.90);
+  --bg-canvas: #eef2f7;
+  --bg-sidebar: rgba(247, 249, 253, 0.74);
+  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-surface-hover: rgba(255, 255, 255, 0.92);
+  --bg-surface-secondary: rgba(142, 142, 147, 0.14);
+  --bg-glass: rgba(255, 255, 255, 0.76);
+  --bg-pill-dark: rgba(28, 28, 30, 0.88);
   --text-primary: #1c1c1e;
   --text-secondary: #636366;
   --text-tertiary: #8e8e93;
@@ -22,7 +23,7 @@
   --red: #ff3b30;
   --red-soft: rgba(255, 59, 48, 0.12);
   --border: rgba(60, 60, 67, 0.11);
-  --hairline: rgba(60, 60, 67, 0.07);
+  --hairline: rgba(60, 60, 67, 0.08);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
   --shadow-card-hover: 0 4px 16px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04);
   --shadow-float: 0 14px 38px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
@@ -31,16 +32,16 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg-canvas: #0c0c0e;
-  --bg-sidebar: rgba(22, 22, 25, 0.88);
-  --bg-surface: #1c1c1e;
-  --bg-surface-hover: #242426;
-  --bg-surface-secondary: #2c2c2e;
-  --bg-glass: rgba(28, 28, 30, 0.84);
-  --bg-pill-dark: rgba(44, 44, 46, 0.94);
+  --bg-canvas: #0b0e14;
+  --bg-sidebar: rgba(18, 22, 30, 0.76);
+  --bg-surface: rgba(22, 27, 36, 0.78);
+  --bg-surface-hover: rgba(30, 36, 48, 0.90);
+  --bg-surface-secondary: rgba(255, 255, 255, 0.10);
+  --bg-glass: rgba(22, 27, 36, 0.78);
+  --bg-pill-dark: rgba(28, 32, 42, 0.92);
   --text-primary: #f5f5f7;
   --text-secondary: #aeaeb2;
-  --text-tertiary: #6e6e73;
+  --text-tertiary: #7c828d;
   --accent: #0a84ff;
   --accent-hover: #3399ff;
   --accent-soft: rgba(10, 132, 255, 0.18);
@@ -50,12 +51,28 @@
   --orange-soft: rgba(255, 159, 10, 0.16);
   --red: #ff453a;
   --red-soft: rgba(255, 69, 58, 0.16);
-  --border: rgba(255, 255, 255, 0.10);
-  --hairline: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.11);
+  --hairline: rgba(255, 255, 255, 0.07);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
   --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.42);
   --shadow-float: 0 16px 44px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.10);
   --shadow-menu: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+
+.app-ambient-bg {
+  background-color: #eef2f7;
+  background-image:
+    radial-gradient(60% 45% at 12% 0%, rgba(0, 122, 255, 0.11) 0%, transparent 70%),
+    radial-gradient(50% 42% at 88% 6%, rgba(94, 92, 230, 0.09) 0%, transparent 72%),
+    radial-gradient(55% 45% at 50% 100%, rgba(52, 199, 89, 0.06) 0%, transparent 72%);
+}
+
+.dark .app-ambient-bg {
+  background-color: #0b0e14;
+  background-image:
+    radial-gradient(60% 45% at 12% 0%, rgba(10, 132, 255, 0.18) 0%, transparent 70%),
+    radial-gradient(50% 42% at 88% 6%, rgba(94, 92, 230, 0.14) 0%, transparent 72%),
+    radial-gradient(55% 45% at 50% 100%, rgba(48, 209, 88, 0.08) 0%, transparent 72%);
 }
 
 * {
@@ -69,6 +86,7 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif;
@@ -118,6 +136,8 @@ body,
 
 .ios-card {
   background: var(--bg-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--hairline);
   box-shadow: var(--shadow-card);
   transition: background-color 0.18s ease, box-shadow 0.2s ease, border-color 0.18s ease, transform 0.18s ease;
@@ -137,48 +157,16 @@ body,
   border-radius: 22%;
 }
 
-/* iOS Toggle Switch */
-.ios-switch {
-  position: relative;
-  width: 44px;
-  height: 26px;
-  border-radius: 999px;
-  background: var(--bg-surface-secondary);
-  transition: background-color 0.22s cubic-bezier(0.32, 0.72, 0, 1);
-  cursor: pointer;
-  flex-shrink: 0;
-  border: none;
-  padding: 0;
-}
-
-.ios-switch[data-checked="true"] {
-  background: var(--green);
-}
-
-.ios-switch-thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: #ffffff;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-  transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.ios-switch[data-checked="true"] .ios-switch-thumb {
-  transform: translateX(18px);
-}
-
-/* Focus ring */
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
 input {
   user-select: text;
+}
+
+/* Keep dropdown option & trigger text crisp and jitter-free during liquid glass stretch */
+[data-glass-popup]:not([data-glass-off]) :is([role="option"], [role="menuitem"], [data-glass-item]) {
+  translate: none !important;
+}
+
+[data-glass-anchor] > :not(canvas) {
+  translate: none !important;
+  scale: none !important;
 }

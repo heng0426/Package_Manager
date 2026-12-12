@@ -1,12 +1,25 @@
 import { useEffect, useRef } from "react";
 import {
   ArrowUpDown,
+  Check,
   LayoutGrid,
   List,
   ListChecks,
   Search,
-  X,
 } from "lucide-react";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+} from "@/components/liquid-glass/glass-button-group";
+import {
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuTrigger,
+} from "@/components/liquid-glass/glass-dropdown-menu";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import type {
   InstalledFilter,
   QueueState,
@@ -30,6 +43,12 @@ interface ToolbarProps {
   queue: QueueState;
   onOpenQueue: () => void;
 }
+
+const SORT_LABELS: Record<SortKey, string> = {
+  name: "名称",
+  modified: "最新",
+  size: "大小",
+};
 
 export function Toolbar({
   title,
@@ -67,7 +86,7 @@ export function Toolbar({
   const progressRatio = totalQueue > 0 ? doneCount / totalQueue : 0;
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-canvas)]/90 px-6 py-3.5 backdrop-blur-md">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-sidebar)] px-6 py-3 backdrop-blur-xl">
       <div className="flex items-baseline gap-2.5">
         <h1 className="m-0 text-[20px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
           {title}
@@ -77,148 +96,133 @@ export function Toolbar({
         </span>
       </div>
 
-      <div className="flex items-center gap-2.5">
-        {/* Capsule Search */}
-        <div className="relative flex items-center">
-          <Search
-            size={14}
-            className="pointer-events-none absolute left-3 text-[var(--text-tertiary)]"
-          />
-          <input
-            ref={inputRef}
-            type="text"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="搜索软件"
-            className="h-8 w-52 rounded-full border border-[var(--hairline)] bg-[var(--bg-surface)] pl-8 pr-7 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] transition-all focus:w-64 focus:border-[var(--accent)] focus:outline-none"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => onSearchChange("")}
-              className="absolute right-2 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--bg-surface-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <X size={10} strokeWidth={2.6} />
-            </button>
-          )}
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <GlassInput
+          ref={inputRef}
+          size="sm"
+          value={search}
+          onValueChange={onSearchChange}
+          start={<Search />}
+          placeholder="搜索软件"
+          clearLabel="清空搜索"
+          aria-label="搜索软件"
+          className="w-52 transition-[width] duration-200 focus-within:w-64"
+        />
 
-        {/* iOS Segmented Control */}
         {showInstalledSegment && (
-          <div className="flex h-8 items-center rounded-[10px] bg-[var(--bg-surface-secondary)] p-[3px]">
-            {(
-              [
-                { key: "all", label: "全部" },
-                { key: "uninstalled", label: "未装" },
-                { key: "installed", label: "已装" },
-              ] as const
-            ).map((seg) => {
-              const active = installedFilter === seg.key;
-              return (
-                <button
-                  key={seg.key}
-                  type="button"
-                  onClick={() => onInstalledFilterChange(seg.key)}
-                  className={`h-full rounded-[7px] px-2.5 text-[12px] font-medium transition-all ${
-                    active
-                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {seg.label}
-                </button>
-              );
-            })}
-          </div>
+          <GlassTabs<InstalledFilter>
+            aria-label="安装状态筛选"
+            size="sm"
+            value={installedFilter}
+            onValueChange={onInstalledFilterChange}
+            highlightClassName="bg-white dark:bg-[#232A38]"
+            options={[
+              { value: "all", label: "全部" },
+              { value: "uninstalled", label: "未装" },
+              { value: "installed", label: "已装" },
+            ]}
+          />
         )}
 
-        {/* Sort + View Mode */}
         {showViewControls && (
           <>
-            <div className="relative flex h-8 items-center rounded-[10px] border border-[var(--hairline)] bg-[var(--bg-surface)] px-2">
-              <ArrowUpDown size={13} className="mr-1 text-[var(--text-tertiary)]" />
-              <select
-                value={sortKey}
-                onChange={(e) => onSortKeyChange(e.target.value as SortKey)}
-                aria-label="排序"
-                className="cursor-pointer appearance-none bg-transparent pr-1 text-[12px] font-medium text-[var(--text-primary)] focus:outline-none"
-              >
-                <option value="name">名称</option>
-                <option value="modified">最新</option>
-                <option value="size">大小</option>
-              </select>
-            </div>
+            <GlassDropdownMenu>
+              <GlassButtonGroup size="sm" material="clear" aria-label="排序方式">
+                <GlassDropdownMenuTrigger asChild>
+                  <GlassButtonGroupItem aria-label={`排序：${SORT_LABELS[sortKey]}`}>
+                    <ArrowUpDown />
+                    <span>{SORT_LABELS[sortKey]}</span>
+                  </GlassButtonGroupItem>
+                </GlassDropdownMenuTrigger>
+              </GlassButtonGroup>
+              <GlassDropdownMenuContent align="end" className="min-w-36">
+                {(
+                  [
+                    ["name", "按名称"],
+                    ["modified", "按最新"],
+                    ["size", "按大小"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <GlassDropdownMenuItem
+                    key={key}
+                    onSelect={() => onSortKeyChange(key)}
+                    className="h-9! justify-between rounded-[12px]! px-3! text-[13.5px]!"
+                  >
+                    <span>{label}</span>
+                    {sortKey === key && (
+                      <Check className="text-[var(--accent)]" />
+                    )}
+                  </GlassDropdownMenuItem>
+                ))}
+              </GlassDropdownMenuContent>
+            </GlassDropdownMenu>
 
-            <div className="flex h-8 items-center rounded-[10px] bg-[var(--bg-surface-secondary)] p-[3px]">
-              <button
-                type="button"
-                onClick={() => onViewModeChange("grid")}
-                aria-label="网格视图"
-                className={`flex h-full w-7 items-center justify-center rounded-[7px] transition-all ${
-                  viewMode === "grid"
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                <LayoutGrid size={14} />
-              </button>
-              <button
-                type="button"
-                onClick={() => onViewModeChange("list")}
-                aria-label="列表视图"
-                className={`flex h-full w-7 items-center justify-center rounded-[7px] transition-all ${
-                  viewMode === "list"
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                <List size={14} />
-              </button>
-            </div>
+            <GlassTabs<ViewMode>
+              aria-label="视图模式"
+              size="sm"
+              value={viewMode}
+              onValueChange={onViewModeChange}
+              highlightClassName="bg-white dark:bg-[#232A38]"
+              options={[
+                {
+                  value: "grid",
+                  label: "",
+                  icon: <LayoutGrid />,
+                  "aria-label": "网格视图",
+                },
+                {
+                  value: "list",
+                  label: "",
+                  icon: <List />,
+                  "aria-label": "列表视图",
+                },
+              ]}
+            />
           </>
         )}
 
-        {/* Queue Status Button */}
-        <button
-          type="button"
+        <GlassButton
+          size="sm"
+          material={queue.isRunning ? "tinted" : "clear"}
           onClick={onOpenQueue}
-          className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-all ${
+          className={
             queue.isRunning
-              ? "bg-[var(--accent)] text-white shadow-[0_2px_10px_rgba(0,122,255,0.35)]"
+              ? "bg-[#007AFF] text-white dark:bg-[#0A84FF]"
               : totalQueue > 0
-                ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                : "border border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          }`}
+                ? "text-[#007AFF]! dark:text-[#0A84FF]!"
+                : undefined
+          }
+          icon={
+            queue.isRunning ? (
+              <svg className="-rotate-90" viewBox="0 0 20 20">
+                <circle
+                  cx="10"
+                  cy="10"
+                  r="7.5"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.3)"
+                  strokeWidth="2.5"
+                />
+                <circle
+                  cx="10"
+                  cy="10"
+                  r="7.5"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeDasharray={47.1}
+                  strokeDashoffset={47.1 * (1 - progressRatio)}
+                />
+              </svg>
+            ) : (
+              <ListChecks />
+            )
+          }
+          iconPosition="start"
         >
-          {queue.isRunning ? (
-            <svg className="h-3.5 w-3.5 -rotate-90" viewBox="0 0 20 20">
-              <circle
-                cx="10"
-                cy="10"
-                r="7.5"
-                fill="none"
-                stroke="rgba(255,255,255,0.3)"
-                strokeWidth="2.5"
-              />
-              <circle
-                cx="10"
-                cy="10"
-                r="7.5"
-                fill="none"
-                stroke="#ffffff"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeDasharray={47.1}
-                strokeDashoffset={47.1 * (1 - progressRatio)}
-              />
-            </svg>
-          ) : (
-            <ListChecks size={14} />
-          )}
-          <span className="tabular-nums">
-            {totalQueue > 0 ? `${doneCount}/${totalQueue}` : "队列"}
-          </span>
-        </button>
+          {totalQueue > 0 ? `${doneCount}/${totalQueue}` : "队列"}
+        </GlassButton>
       </div>
     </div>
   );
