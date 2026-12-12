@@ -4,7 +4,7 @@ import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { SURFACE_CARD } from "@/components/liquid-glass/glass-popup";
 import type { PackageItem } from "../types";
 import {
-  PackageMenuItems,
+  buildPackageMenuItems,
   type PackageActionHandlers,
 } from "./PackageMenuItems";
 
@@ -46,7 +46,7 @@ export function ContextMenu({
       >
         {active && (
           <div className="flex flex-col">
-            <PackageMenuItems pkg={active.pkg} {...actions} />
+            {buildPackageMenuItems(active.pkg, actions)}
           </div>
         )}
       </MenuContent>

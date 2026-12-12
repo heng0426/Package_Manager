@@ -160,3 +160,13 @@ body,
 input {
   user-select: text;
 }
+
+/* Keep dropdown option & trigger text crisp and jitter-free during liquid glass stretch */
+[data-glass-popup]:not([data-glass-off]) :is([role="option"], [role="menuitem"], [data-glass-item]) {
+  translate: none !important;
+}
+
+[data-glass-anchor] > :not(canvas) {
+  translate: none !important;
+  scale: none !important;
+}

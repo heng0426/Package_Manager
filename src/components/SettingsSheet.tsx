@@ -4,7 +4,6 @@ import { FolderOpen, Monitor, Moon, Sun } from "lucide-react";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import {
   GlassDialog,
-  GlassDialogClose,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogFooter,
@@ -170,7 +169,15 @@ export function SettingsSheet({
         </div>
 
         <GlassDialogFooter>
-          <GlassDialogClose variant="solid">完成</GlassDialogClose>
+          <GlassButton
+            type="button"
+            size="lg"
+            material="tinted"
+            onClick={onClose}
+            className="bg-[#007AFF] text-white dark:bg-[#0A84FF]"
+          >
+            完成
+          </GlassButton>
         </GlassDialogFooter>
       </GlassDialogContent>
     </GlassDialog>

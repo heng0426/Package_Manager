@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Folder } from "lucide-react";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import {
   GlassDialog,
-  GlassDialogClose,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogFooter,
@@ -65,14 +65,23 @@ export function RenameModal({ pkg, onClose, onConfirm }: RenameModalProps) {
           />
 
           <GlassDialogFooter>
-            <GlassDialogClose>取消</GlassDialogClose>
-            <GlassDialogClose
+            <GlassButton
+              type="button"
+              size="lg"
+              material="clear"
+              onClick={onClose}
+            >
+              取消
+            </GlassButton>
+            <GlassButton
               type="submit"
-              variant="solid"
+              size="lg"
+              material="tinted"
               disabled={!name.trim()}
+              className="bg-[#007AFF] text-white dark:bg-[#0A84FF]"
             >
               确定
-            </GlassDialogClose>
+            </GlassButton>
           </GlassDialogFooter>
         </form>
       </GlassDialogContent>
@@ -114,28 +123,25 @@ export function MoveCategoryModal({
           {activePkg?.displayName}
         </GlassDialogDescription>
 
-        <div className="-mx-[22px] mt-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[22px] py-1">
+        <div className="-mx-[22px] mt-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[22px] pt-1 pb-8 -mb-6">
           {targets.length === 0 ? (
             <div className="py-6 text-center text-[13px] opacity-60">
               暂无其他分类目录
             </div>
           ) : (
-            <div
-              role="list"
-              aria-label="选择目标分类"
-              className="flex flex-col gap-1 rounded-[18px] bg-black/[0.045] p-1.5 dark:bg-white/[0.06]"
-            >
+            <div role="list" aria-label="选择目标分类" className="flex flex-col gap-2">
               {targets.map((cat) => (
-                <button
+                <GlassButton
                   key={cat.id}
                   type="button"
-                  data-glass-pick=""
+                  size="sm"
+                  material="clear"
                   onClick={() => {
                     if (!activePkg) return;
                     onSelectCategory(activePkg, cat.id);
                     onClose();
                   }}
-                  className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[12px] px-3 text-[13.5px] font-medium transition-colors outline-none hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
+                  className="w-full justify-between! px-3.5!"
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <Folder size={15} className="shrink-0 opacity-75" />
@@ -144,14 +150,21 @@ export function MoveCategoryModal({
                   <span className="ml-2 shrink-0 tabular-nums text-[12px] opacity-60">
                     {cat.count}
                   </span>
-                </button>
+                </GlassButton>
               ))}
             </div>
           )}
         </div>
 
         <GlassDialogFooter>
-          <GlassDialogClose>取消</GlassDialogClose>
+          <GlassButton
+            type="button"
+            size="lg"
+            material="clear"
+            onClick={onClose}
+          >
+            取消
+          </GlassButton>
         </GlassDialogFooter>
       </GlassDialogContent>
     </GlassDialog>
@@ -209,14 +222,23 @@ export function CreateCategoryModal({
           />
 
           <GlassDialogFooter>
-            <GlassDialogClose>取消</GlassDialogClose>
-            <GlassDialogClose
+            <GlassButton
+              type="button"
+              size="lg"
+              material="clear"
+              onClick={onClose}
+            >
+              取消
+            </GlassButton>
+            <GlassButton
               type="submit"
-              variant="solid"
+              size="lg"
+              material="tinted"
               disabled={!name.trim()}
+              className="bg-[#007AFF] text-white dark:bg-[#0A84FF]"
             >
               创建
-            </GlassDialogClose>
+            </GlassButton>
           </GlassDialogFooter>
         </form>
       </GlassDialogContent>

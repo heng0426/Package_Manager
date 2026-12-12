@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Switch } from "@/components/liquid-glass/controls/Switch";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import {
   GlassButtonGroup,
   GlassButtonGroupItem,
@@ -7,7 +8,6 @@ import {
 } from "@/components/liquid-glass/glass-button-group";
 import {
   GlassDialog,
-  GlassDialogClose,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogFooter,
@@ -220,10 +220,22 @@ export function PackageOptionsSheet({
             )}
 
           <GlassDialogFooter>
-            <GlassDialogClose>取消</GlassDialogClose>
-            <GlassDialogClose type="submit" variant="solid">
+            <GlassButton
+              type="button"
+              size="lg"
+              material="clear"
+              onClick={onClose}
+            >
+              取消
+            </GlassButton>
+            <GlassButton
+              type="submit"
+              size="lg"
+              material="tinted"
+              className="bg-[#007AFF] text-white dark:bg-[#0A84FF]"
+            >
               保存
-            </GlassDialogClose>
+            </GlassButton>
           </GlassDialogFooter>
         </form>
       </GlassDialogContent>

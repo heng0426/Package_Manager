@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import {
   ArrowUpDown,
+  Check,
   LayoutGrid,
   List,
   ListChecks,
@@ -11,14 +12,13 @@ import {
   GlassButtonGroup,
   GlassButtonGroupItem,
 } from "@/components/liquid-glass/glass-button-group";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
 import {
-  GlassMenu,
-  GlassMenuContent,
-  GlassMenuRadioGroup,
-  GlassMenuRadioItem,
-  GlassMenuTrigger,
-} from "@/components/liquid-glass/glass-menu";
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuTrigger,
+} from "@/components/liquid-glass/glass-dropdown-menu";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import type {
   InstalledFilter,
@@ -126,26 +126,36 @@ export function Toolbar({
 
         {showViewControls && (
           <>
-            <GlassMenu>
+            <GlassDropdownMenu>
               <GlassButtonGroup size="sm" material="clear" aria-label="排序方式">
-                <GlassMenuTrigger asChild>
+                <GlassDropdownMenuTrigger asChild>
                   <GlassButtonGroupItem aria-label={`排序：${SORT_LABELS[sortKey]}`}>
                     <ArrowUpDown />
                     <span>{SORT_LABELS[sortKey]}</span>
                   </GlassButtonGroupItem>
-                </GlassMenuTrigger>
+                </GlassDropdownMenuTrigger>
               </GlassButtonGroup>
-              <GlassMenuContent align="end">
-                <GlassMenuRadioGroup
-                  value={sortKey}
-                  onValueChange={(v) => onSortKeyChange(v as SortKey)}
-                >
-                  <GlassMenuRadioItem value="name">按名称</GlassMenuRadioItem>
-                  <GlassMenuRadioItem value="modified">按最新</GlassMenuRadioItem>
-                  <GlassMenuRadioItem value="size">按大小</GlassMenuRadioItem>
-                </GlassMenuRadioGroup>
-              </GlassMenuContent>
-            </GlassMenu>
+              <GlassDropdownMenuContent align="end" className="min-w-36">
+                {(
+                  [
+                    ["name", "按名称"],
+                    ["modified", "按最新"],
+                    ["size", "按大小"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <GlassDropdownMenuItem
+                    key={key}
+                    onSelect={() => onSortKeyChange(key)}
+                    className="h-9! justify-between rounded-[12px]! px-3! text-[13.5px]!"
+                  >
+                    <span>{label}</span>
+                    {sortKey === key && (
+                      <Check className="text-[var(--accent)]" />
+                    )}
+                  </GlassDropdownMenuItem>
+                ))}
+              </GlassDropdownMenuContent>
+            </GlassDropdownMenu>
 
             <GlassTabs<ViewMode>
               aria-label="视图模式"

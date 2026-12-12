@@ -15,16 +15,16 @@ import {
   GlassButtonGroupSeparator,
 } from "@/components/liquid-glass/glass-button-group";
 import {
-  GlassMenu,
-  GlassMenuContent,
-  GlassMenuTrigger,
-} from "@/components/liquid-glass/glass-menu";
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuTrigger,
+} from "@/components/liquid-glass/glass-dropdown-menu";
 import { useVirtualWindow } from "../hooks/useVirtualWindow";
 import { formatSize, kindLabel } from "../lib/format";
 import type { PackageItem, PackageOverride } from "../types";
 import { PackageIcon } from "./PackageIcon";
 import {
-  PackageMenuItems,
+  buildPackageMenuItems,
   type PackageActionHandlers,
 } from "./PackageMenuItems";
 
@@ -192,7 +192,7 @@ const PackageCard = memo(function PackageCard({
                   : "pointer-events-none opacity-0"
               }`}
             >
-              <GlassMenu
+              <GlassDropdownMenu
                 open={menuOpen}
                 onOpenChange={(next) => {
                   setMenuOpen(next);
@@ -207,7 +207,7 @@ const PackageCard = memo(function PackageCard({
                     closeTimerRef.current = window.setTimeout(() => {
                       closeTimerRef.current = null;
                       setClosingMenu(false);
-                    }, 220);
+                    }, 260);
                   }
                 }}
               >
@@ -233,19 +233,19 @@ const PackageCard = memo(function PackageCard({
                     )}
                   </GlassButtonGroupItem>
                   <GlassButtonGroupSeparator />
-                  <GlassMenuTrigger asChild>
+                  <GlassDropdownMenuTrigger asChild>
                     <GlassButtonGroupItem
                       aria-label="更多操作"
                       className="px-2"
                     >
                       <MoreHorizontal />
                     </GlassButtonGroupItem>
-                  </GlassMenuTrigger>
+                  </GlassDropdownMenuTrigger>
                 </GlassButtonGroup>
-                <GlassMenuContent align="end" className="min-w-52">
-                  <PackageMenuItems pkg={pkg} {...menuActionsRef.current} />
-                </GlassMenuContent>
-              </GlassMenu>
+                <GlassDropdownMenuContent align="end" className="min-w-52">
+                  {buildPackageMenuItems(pkg, menuActionsRef.current)}
+                </GlassDropdownMenuContent>
+              </GlassDropdownMenu>
             </div>
           )}
         </div>

@@ -13,7 +13,6 @@ import {
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import {
   GlassDialog,
-  GlassDialogClose,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogFooter,
@@ -124,14 +123,23 @@ export function ProfileEditorModal({
           </div>
 
           <GlassDialogFooter>
-            <GlassDialogClose>取消</GlassDialogClose>
-            <GlassDialogClose
+            <GlassButton
+              type="button"
+              size="lg"
+              material="clear"
+              onClick={onClose}
+            >
+              取消
+            </GlassButton>
+            <GlassButton
               type="submit"
-              variant="solid"
+              size="lg"
+              material="tinted"
               disabled={!name.trim()}
+              className="bg-[#007AFF] text-white dark:bg-[#0A84FF]"
             >
               {isEdit ? "保存" : "创建"}
-            </GlassDialogClose>
+            </GlassButton>
           </GlassDialogFooter>
         </form>
       </GlassDialogContent>
@@ -179,31 +187,28 @@ export function AddToProfileModal({
           选择已有装机方案，或直接创建新方案并加入所选软件。
         </GlassDialogDescription>
 
-        <div className="-mx-[22px] mt-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[22px] py-1">
+        <div className="-mx-[22px] mt-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[22px] pt-1 pb-8 -mb-6">
           {profiles.length === 0 ? (
             <div className="py-4 text-center text-[13px] opacity-60">
               暂无已有方案，请在下方输入名称新建
             </div>
           ) : (
-            <div
-              role="list"
-              aria-label="已有装机方案"
-              className="flex flex-col gap-1 rounded-[18px] bg-black/[0.045] p-1.5 dark:bg-white/[0.06]"
-            >
+            <div role="list" aria-label="已有装机方案" className="flex flex-col gap-2">
               {profiles.map((p) => {
                 const alreadyAll =
                   activeIds.length > 0 &&
                   activeIds.every((id) => p.items.includes(id));
                 return (
-                  <button
+                  <GlassButton
                     key={p.id}
                     type="button"
-                    data-glass-pick=""
+                    size="sm"
+                    material="clear"
                     onClick={() => {
                       onAddToExisting(p.id, activeIds);
                       onClose();
                     }}
-                    className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[12px] px-3 text-[13.5px] font-medium transition-colors outline-none hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
+                    className="w-full justify-between! px-3.5!"
                   >
                     <span className="truncate font-semibold">{p.name}</span>
                     <span className="ml-2 flex shrink-0 items-center gap-1.5 tabular-nums text-[12px] opacity-65">
@@ -212,7 +217,7 @@ export function AddToProfileModal({
                       )}
                       {p.items.length} 项
                     </span>
-                  </button>
+                  </GlassButton>
                 );
               })}
             </div>
@@ -247,7 +252,14 @@ export function AddToProfileModal({
         </div>
 
         <GlassDialogFooter>
-          <GlassDialogClose>取消</GlassDialogClose>
+          <GlassButton
+            type="button"
+            size="lg"
+            material="clear"
+            onClick={onClose}
+          >
+            取消
+          </GlassButton>
         </GlassDialogFooter>
       </GlassDialogContent>
     </GlassDialog>

@@ -13,6 +13,7 @@ import {
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
 } from "@/components/liquid-glass/glass-button-group";
+import { GlassCard } from "@/components/liquid-glass/glass-card";
 
 interface FloatingActionBarProps {
   selectedCount: number;
@@ -43,21 +44,20 @@ export function FloatingActionBar({
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: 80, opacity: 0, scale: 0.94 }}
           transition={{ type: "spring", stiffness: 420, damping: 32 }}
-          data-theme="dark"
           className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2"
         >
-          <div
-            className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-white backdrop-blur-2xl"
-            style={{
-              background: "var(--bg-pill-dark)",
-              boxShadow: "var(--shadow-float)",
-            }}
+          <GlassCard
+            tint={0.62}
+            blur={12}
+            className="flex items-center gap-2 rounded-full! px-3 py-2 text-[var(--text-primary)] shadow-[var(--shadow-float)]"
           >
             <div className="flex items-center gap-2 pl-1.5 pr-1">
-              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#0A84FF] px-1.5 tabular-nums text-[12px] font-bold text-white">
+              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#007AFF] px-1.5 tabular-nums text-[12px] font-bold text-white dark:bg-[#0A84FF]">
                 {selectedCount}
               </span>
-              <span className="text-[12.5px] font-medium text-white/85">已选</span>
+              <span className="text-[12.5px] font-medium text-[var(--text-secondary)]">
+                已选
+              </span>
             </div>
 
             <GlassButton
@@ -66,7 +66,7 @@ export function FloatingActionBar({
               onClick={onStartSequential}
               icon={<Play fill="currentColor" />}
               iconPosition="start"
-              className="bg-[#0A84FF] text-white"
+              className="bg-[#007AFF] text-white dark:bg-[#0A84FF]"
             >
               队列安装
             </GlassButton>
@@ -92,7 +92,7 @@ export function FloatingActionBar({
                 onClick={onTrashSelected}
                 title="移入回收站"
                 aria-label="移入回收站"
-                className="px-2.5 text-rose-400 hover:text-rose-300"
+                className="px-2.5 text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
               >
                 <Trash2 />
               </GlassButtonGroupItem>
@@ -105,7 +105,7 @@ export function FloatingActionBar({
                 <X />
               </GlassButtonGroupItem>
             </GlassButtonGroup>
-          </div>
+          </GlassCard>
         </motion.div>
       )}
     </AnimatePresence>

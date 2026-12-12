@@ -19,7 +19,6 @@ import {
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 import {
   GlassDialog,
-  GlassDialogClose,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogFooter,
@@ -49,7 +48,7 @@ import { TitleBar } from "./components/TitleBar";
 import { Toolbar } from "./components/Toolbar";
 import { useQueue } from "./hooks/useQueue";
 import { useRepo } from "./hooks/useRepo";
-import { useTheme } from "./hooks/useTheme";
+import { readCachedThemeMode, useTheme } from "./hooks/useTheme";
 import { api, pickFolder } from "./lib/tauri";
 import type {
   AppConfig,
@@ -91,7 +90,8 @@ export default function App() {
   } = useRepo(notify);
 
   const queueCtrl = useQueue(rescan, notify);
-  const themeMode = snapshot?.config.theme ?? "system";
+  const [cachedTheme] = useState(readCachedThemeMode);
+  const themeMode = snapshot?.config.theme ?? cachedTheme;
   const resolvedTheme = useTheme(themeMode);
 
   const [nav, setNav] = useState<NavTarget>({ type: "all" });
@@ -356,6 +356,7 @@ export default function App() {
   const executeTrash = async () => {
     const ids = confirmTrashIds;
     if (!ids?.length) return;
+    setConfirmTrashIds(null);
     try {
       const count = await api.trashPackages(ids);
       setSelectedIds((prev) => {
@@ -422,6 +423,7 @@ export default function App() {
   const executeDeleteProfile = async () => {
     if (!snapshot || !confirmDeleteProfile) return;
     const target = confirmDeleteProfile;
+    setConfirmDeleteProfile(null);
     const updated = snapshot.config.profiles.filter((p) => p.id !== target.id);
     await updateProfiles(updated);
     setNav({ type: "all" });
@@ -894,10 +896,23 @@ export default function App() {
             文件将移动到系统回收站，可在回收站中恢复；仓库列表将在操作后自动刷新。
           </GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose>取消</GlassDialogClose>
-            <GlassDialogClose variant="solid" action={executeTrash}>
+            <GlassButton
+              type="button"
+              size="lg"
+              material="clear"
+              onClick={() => setConfirmTrashIds(null)}
+            >
+              取消
+            </GlassButton>
+            <GlassButton
+              type="button"
+              size="lg"
+              material="tinted"
+              onClick={() => void executeTrash()}
+              className="bg-[#FF3B30] text-white dark:bg-[#FF453A]"
+            >
               移入回收站
-            </GlassDialogClose>
+            </GlassButton>
           </GlassDialogFooter>
         </GlassDialogContent>
       </GlassDialog>
@@ -918,10 +933,23 @@ export default function App() {
             删除后将移除该装机方案配置，不会删除仓库内的任何软件安装包。
           </GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose>取消</GlassDialogClose>
-            <GlassDialogClose variant="solid" action={executeDeleteProfile}>
+            <GlassButton
+              type="button"
+              size="lg"
+              material="clear"
+              onClick={() => setConfirmDeleteProfile(null)}
+            >
+              取消
+            </GlassButton>
+            <GlassButton
+              type="button"
+              size="lg"
+              material="tinted"
+              onClick={() => void executeDeleteProfile()}
+              className="bg-[#FF3B30] text-white dark:bg-[#FF453A]"
+            >
               删除方案
-            </GlassDialogClose>
+            </GlassButton>
           </GlassDialogFooter>
         </GlassDialogContent>
       </GlassDialog>

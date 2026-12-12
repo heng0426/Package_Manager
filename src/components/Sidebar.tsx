@@ -173,30 +173,32 @@ export function Sidebar({
 
           {/* Deploy Profiles */}
           <div className="mt-5">
-            <div className="mb-2 flex items-center justify-between px-3">
+            <div className="mb-2.5 flex items-center justify-between px-3">
               <span className="text-[11px] font-semibold tracking-wide text-[var(--text-tertiary)]">
                 装机方案
               </span>
-              <button
-                type="button"
+              <GlassButton
+                size="sm"
+                material="clear"
                 onClick={onCreateProfile}
                 title="新建装机方案"
                 aria-label="新建装机方案"
-                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors hover:bg-black/[0.06] hover:text-[var(--accent)] dark:hover:bg-white/[0.1]"
-              >
-                <Plus size={14} strokeWidth={2.2} />
-              </button>
+                icon={<Plus />}
+                className="w-8 px-0!"
+              />
             </div>
 
             {profiles.length === 0 ? (
-              <button
-                type="button"
+              <GlassButton
+                size="sm"
+                material="clear"
                 onClick={onCreateProfile}
-                className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-full border border-dashed border-[var(--border)] px-3.5 text-[12.5px] font-medium text-[var(--text-tertiary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                icon={<Plus />}
+                iconPosition="start"
+                className="w-full"
               >
-                <Plus size={14} />
-                <span>新建装机方案</span>
-              </button>
+                新建装机方案
+              </GlassButton>
             ) : (
               <div className="flex flex-col gap-1.5 rounded-[24px] bg-black/[0.045] p-1.5 dark:bg-white/[0.07]">
                 {profiles.map((p) => {
@@ -219,19 +221,19 @@ export function Sidebar({
 
           {/* Repository Folder Categories */}
           <div className="mt-5">
-            <div className="mb-2 flex items-center justify-between px-3">
+            <div className="mb-2.5 flex items-center justify-between px-3">
               <span className="text-[11px] font-semibold tracking-wide text-[var(--text-tertiary)]">
                 分类目录
               </span>
-              <button
-                type="button"
+              <GlassButton
+                size="sm"
+                material="clear"
                 onClick={onCreateCategory}
                 title="新建分类文件夹"
                 aria-label="新建分类文件夹"
-                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors hover:bg-black/[0.06] hover:text-[var(--accent)] dark:hover:bg-white/[0.1]"
-              >
-                <Plus size={14} strokeWidth={2.2} />
-              </button>
+                icon={<Plus />}
+                className="w-8 px-0!"
+              />
             </div>
 
             <div className="flex flex-col gap-1.5 rounded-[24px] bg-black/[0.045] p-1.5 dark:bg-white/[0.07]">
