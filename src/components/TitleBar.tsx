@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
-  ArrowDownToLine,
   Copy,
   FolderOpen,
   Minus,
   Square,
   X,
 } from "lucide-react";
+import appIconUrl from "../../src-tauri/icons/128x128.png";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import {
   GlassButtonGroup,
@@ -61,15 +61,12 @@ export function TitleBar({ repoPath, onRevealRepo }: TitleBarProps) {
           data-tauri-drag-region
           className="flex items-center gap-2.5 select-none"
         >
-          <div
-            data-tauri-drag-region
-            className="flex h-6 w-6 items-center justify-center rounded-[7px] text-white shadow-sm"
-            style={{
-              background: "linear-gradient(180deg, #1A9EFF 0%, #006AFF 100%)",
-            }}
-          >
-            <ArrowDownToLine size={13} strokeWidth={2.6} />
-          </div>
+          <img
+            src={appIconUrl}
+            alt="软件仓库"
+            draggable={false}
+            className="pointer-events-none h-7 w-7 shrink-0 object-contain select-none"
+          />
           <span
             data-tauri-drag-region
             className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
