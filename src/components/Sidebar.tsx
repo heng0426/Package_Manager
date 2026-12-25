@@ -37,6 +37,7 @@ interface SidebarProps {
   profiles: DeployProfile[];
   categories: CategoryInfo[];
   resolvedTheme: "light" | "dark";
+  hasUpdateBadge?: boolean;
   onToggleTheme: () => void;
   onOpenSettings: () => void;
   onRefresh: () => void;
@@ -63,6 +64,7 @@ export function Sidebar({
   profiles,
   categories,
   resolvedTheme,
+  hasUpdateBadge = false,
   onToggleTheme,
   onOpenSettings,
   onRefresh,
@@ -284,7 +286,10 @@ export function Sidebar({
           iconPosition="start"
           className="px-3!"
         >
-          设置
+          <span className="inline-flex items-center gap-1.5">
+            设置
+            {hasUpdateBadge && <span className="h-2 w-2 rounded-full bg-rose-500" />}
+          </span>
         </GlassButton>
       </div>
     </aside>

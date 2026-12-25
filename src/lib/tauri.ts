@@ -3,8 +3,11 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
   AppConfig,
+  AppPrefs,
+  AppUpdateStatus,
   DeployProfile,
   PackageOverride,
+  ProxyConfig,
   QueueState,
   RepoSnapshot,
 } from "../types";
@@ -73,4 +76,23 @@ export const api = {
   onQueueItemFinished: (cb: (pkgId: string) => void): Promise<UnlistenFn> =>
     listen<string>("queue-item-finished", (e) => cb(e.payload)),
   onQueueCompleted: (cb: () => void): Promise<UnlistenFn> => listen("queue-completed", cb),
+
+  detectSystemProxy: () => invoke<string | null>("detect_system_proxy"),
+  getAppPrefs: () => invoke<AppPrefs>("get_app_prefs"),
+  saveProxyConfig: (proxyConfig: ProxyConfig) =>
+    invoke<AppPrefs>("save_proxy_config", { proxyConfig }),
+  saveUpdateSettings: (autoCheck: boolean) =>
+    invoke<AppPrefs>("save_update_settings", { autoCheck }),
+  getAppUpdateState: () => invoke<AppUpdateStatus>("get_app_update_state"),
+  consumePostUpdateNotice: () => invoke<string | null>("consume_post_update_notice"),
+  checkAppUpdate: () => invoke<AppUpdateStatus>("check_app_update"),
+  startAppUpdateDownload: () => invoke<void>("start_app_update_download"),
+  cancelAppUpdate: () => invoke<AppUpdateStatus>("cancel_app_update"),
+  applyAppUpdate: () => invoke<void>("apply_app_update"),
+  skipAppUpdateVersion: (version: string) =>
+    invoke<AppUpdateStatus>("skip_app_update_version", { version }),
+  exportStagedWindowsUpdate: () => invoke<string>("export_staged_windows_update"),
+  relaunchAsAdmin: () => invoke<void>("relaunch_as_admin"),
+  onAppUpdateState: (cb: (status: AppUpdateStatus) => void): Promise<UnlistenFn> =>
+    listen<AppUpdateStatus>("app-update-state", (e) => cb(e.payload)),
 };

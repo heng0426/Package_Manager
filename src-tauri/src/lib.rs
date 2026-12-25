@@ -1,9 +1,11 @@
+pub mod app_update;
 pub mod config;
 pub mod file_ops;
 pub mod icon_extractor;
 pub mod installed;
 pub mod installer;
 pub mod models;
+pub mod proxy;
 pub mod scanner;
 pub mod watcher;
 
@@ -26,21 +28,20 @@ pub struct AppState {
     pub packages_cache: RwLock<HashMap<String, PackageItem>>,
     pub watcher: Mutex<Option<RepoWatcher>>,
     pub queue: Arc<QueueManager>,
+    pub app_update: Arc<app_update::AppUpdateManager>,
 }
 
-impl Default for AppState {
-    fn default() -> Self {
+impl AppState {
+    fn new(post_update_notice: Option<String>) -> Self {
         Self {
             repo_root: RwLock::new(None),
             icon_paths: RwLock::new(HashMap::new()),
             packages_cache: RwLock::new(HashMap::new()),
             watcher: Mutex::new(None),
             queue: Arc::new(QueueManager::default()),
+            app_update: Arc::new(app_update::AppUpdateManager::new(post_update_notice)),
         }
     }
-}
-
-impl AppState {
     fn get_repo_root(&self) -> Result<PathBuf, String> {
         self.repo_root
             .read()
@@ -278,12 +279,104 @@ fn reveal_in_explorer(full_path: String) -> Result<(), String> {
     file_ops::reveal_in_explorer(&full_path)
 }
 
+#[tauri::command]
+fn detect_system_proxy() -> Option<String> {
+    proxy::detect_system_proxy()
+}
+
+#[tauri::command]
+fn get_app_prefs(state: State<'_, AppState>) -> app_update::AppPrefs {
+    state.app_update.prefs_snapshot()
+}
+
+#[tauri::command]
+fn save_proxy_config(
+    state: State<'_, AppState>,
+    proxy_config: proxy::ProxyConfig,
+) -> Result<app_update::AppPrefs, String> {
+    app_update::save_proxy_prefs(&state.app_update, proxy_config)
+}
+
+#[tauri::command]
+fn save_update_settings(
+    state: State<'_, AppState>,
+    auto_check: bool,
+) -> Result<app_update::AppPrefs, String> {
+    app_update::save_auto_check_pref(&state.app_update, auto_check)
+}
+
+#[tauri::command]
+fn get_app_update_state(state: State<'_, AppState>) -> app_update::AppUpdateStatus {
+    state.app_update.snapshot()
+}
+
+#[tauri::command]
+fn consume_post_update_notice(app: AppHandle) -> Option<String> {
+    let state = app.state::<AppState>();
+    let notice = state.app_update.consume_post_update_notice();
+    if notice.is_some() {
+        let _ = tauri::Emitter::emit(&app, "app-update-state", state.app_update.snapshot());
+    }
+    notice
+}
+
+#[tauri::command]
+async fn check_app_update(app: AppHandle) -> Result<app_update::AppUpdateStatus, String> {
+    Ok(app_update::check_for_updates(app, true).await)
+}
+
+#[tauri::command]
+fn start_app_update_download(app: AppHandle) -> Result<(), String> {
+    app_update::spawn_windows_update_download(app)
+}
+
+#[tauri::command]
+fn cancel_app_update(state: State<'_, AppState>) -> app_update::AppUpdateStatus {
+    app_update::cancel_active_update(&state.app_update)
+}
+
+#[tauri::command]
+fn apply_app_update(app: AppHandle) -> Result<(), String> {
+    app_update::apply_staged_windows_update(&app)?;
+    app.exit(0);
+    Ok(())
+}
+
+#[tauri::command]
+fn skip_app_update_version(
+    app: AppHandle,
+    version: String,
+) -> Result<app_update::AppUpdateStatus, String> {
+    app_update::skip_update_version(&app, version)
+}
+
+#[tauri::command]
+fn export_staged_windows_update(state: State<'_, AppState>) -> Result<String, String> {
+    app_update::export_staged_windows_update_to_downloads(&state.app_update)
+}
+
+#[tauri::command]
+fn relaunch_as_admin(app: AppHandle) -> Result<(), String> {
+    app_update::relaunch_as_admin()?;
+    app.exit(0);
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let post_update_notice = app_update::handle_startup_update_args();
     tauri::Builder::default()
-        .manage(AppState::default())
+        .manage(AppState::new(post_update_notice))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let update_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(8)).await;
+                app_update::maybe_auto_check_on_startup(update_handle).await;
+            });
+            Ok(())
+        })
         .register_uri_scheme_protocol("pkgicon", |ctx, req| {
             let path_part = req.uri().path().trim_start_matches('/');
             let icon_key = path_part.strip_suffix(".png").unwrap_or(path_part);
@@ -330,6 +423,19 @@ pub fn run() {
             trash_packages,
             create_category,
             reveal_in_explorer,
+            detect_system_proxy,
+            get_app_prefs,
+            save_proxy_config,
+            save_update_settings,
+            get_app_update_state,
+            consume_post_update_notice,
+            check_app_update,
+            start_app_update_download,
+            cancel_app_update,
+            apply_app_update,
+            skip_app_update_version,
+            export_staged_windows_update,
+            relaunch_as_admin,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

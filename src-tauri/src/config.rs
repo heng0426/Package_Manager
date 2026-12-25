@@ -78,6 +78,41 @@ fn pointer_file_path() -> Option<PathBuf> {
     })
 }
 
+fn app_prefs_path() -> Option<PathBuf> {
+    documents_dir().map(|dir| {
+        dir.join("HengSwDoc")
+            .join("PackageManager")
+            .join("app_prefs.json")
+    })
+}
+
+pub fn load_app_prefs() -> crate::app_update::AppPrefs {
+    let Some(path) = app_prefs_path() else {
+        return crate::app_update::AppPrefs::default();
+    };
+    if let Ok(raw) = fs::read_to_string(&path) {
+        if let Ok(prefs) = serde_json::from_str::<crate::app_update::AppPrefs>(&raw) {
+            return prefs;
+        }
+    }
+    crate::app_update::AppPrefs::default()
+}
+
+pub fn save_app_prefs(prefs: &crate::app_update::AppPrefs) -> Result<(), String> {
+    if cfg!(test) {
+        return Ok(());
+    }
+    let path = app_prefs_path().ok_or_else(|| "无法解析应用配置目录".to_string())?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("创建配置目录失败: {e}"))?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    let json = serde_json::to_string_pretty(prefs).map_err(|e| format!("序列化偏好失败: {e}"))?;
+    fs::write(&tmp, json).map_err(|e| format!("写入临时偏好失败: {e}"))?;
+    fs::rename(&tmp, &path).map_err(|e| format!("保存偏好失败: {e}"))?;
+    Ok(())
+}
+
 pub fn save_last_repo_path(repo_root: &Path) {
     if let Some(p) = pointer_file_path() {
         if let Some(parent) = p.parent() {
