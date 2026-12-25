@@ -30,6 +30,7 @@ import {
   MoveCategoryModal,
   RenameModal,
 } from "./components/ActionModals";
+import { AppUpdateDialog } from "./components/AppUpdateDialog";
 import { ContextMenu } from "./components/ContextMenu";
 import { DuplicatesView } from "./components/DuplicatesView";
 import { FloatingActionBar } from "./components/FloatingActionBar";
@@ -52,6 +53,8 @@ import { readCachedThemeMode, useTheme } from "./hooks/useTheme";
 import { api, pickFolder } from "./lib/tauri";
 import type {
   AppConfig,
+  AppPrefs,
+  AppUpdateStatus,
   DeployProfile,
   InstalledFilter,
   NavTarget,
@@ -122,6 +125,30 @@ export default function App() {
   >(null);
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [appPrefs, setAppPrefs] = useState<AppPrefs>({
+    proxy: { mode: "system", url: "" },
+    update: { autoCheck: true, skippedVersion: "", lastCheckedAt: 0 },
+  });
+  const [updateStatus, setUpdateStatus] = useState<AppUpdateStatus | null>(null);
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+
+  useEffect(() => {
+    void api.getAppPrefs().then(setAppPrefs).catch(() => {});
+    void api.getAppUpdateState().then(setUpdateStatus).catch(() => {});
+    void api
+      .consumePostUpdateNotice()
+      .then((notice) => {
+        if (notice) notify(notice, "success");
+      })
+      .catch(() => {});
+    let unlistenUpdate: (() => void) | undefined;
+    void api.onAppUpdateState(setUpdateStatus).then((fn) => {
+      unlistenUpdate = fn;
+    });
+    return () => {
+      unlistenUpdate?.();
+    };
+  }, [notify]);
 
   // Alert confirmations
   const [confirmTrashIds, setConfirmTrashIds] = useState<string[] | null>(null);
@@ -581,6 +608,10 @@ export default function App() {
             profiles={snapshot?.config.profiles ?? []}
             categories={snapshot?.categories ?? []}
             resolvedTheme={resolvedTheme}
+            hasUpdateBadge={Boolean(
+              updateStatus?.latestWindows &&
+                (!updateStatus.skipped || updateStatus.phase === "ready_to_install"),
+            )}
             onToggleTheme={handleToggleTheme}
             onOpenSettings={() => setSettingsOpen(true)}
             onRefresh={() => {
@@ -870,12 +901,107 @@ export default function App() {
         open={settingsOpen && Boolean(snapshot)}
         repoPath={snapshot?.repoPath ?? ""}
         config={snapshot?.config ?? EMPTY_CONFIG}
+        appPrefs={appPrefs}
+        updateStatus={updateStatus}
         onClose={() => setSettingsOpen(false)}
         onSwitchRepo={(path) => {
           setSettingsOpen(false);
           void selectRepoPath(path);
         }}
         onUpdateConfig={(next) => void updateConfig(next)}
+        onSaveProxy={async (proxyCfg) => {
+          const next = await api.saveProxyConfig(proxyCfg);
+          setAppPrefs(next);
+        }}
+        onSaveAutoCheck={async (autoCheck) => {
+          const next = await api.saveUpdateSettings(autoCheck);
+          setAppPrefs(next);
+        }}
+        onCheckUpdate={async () => {
+          try {
+            const st = await api.checkAppUpdate();
+            setUpdateStatus(st);
+            if (st.phase === "available" || st.phase === "ready_to_install") {
+              setSettingsOpen(false);
+              setUpdateDialogOpen(true);
+            } else if (st.phase === "up_to_date") {
+              notify(`当前已是最新版本 V${st.currentVersion}`, "info");
+            } else if (st.phase === "error") {
+              notify(st.error ?? "检查更新失败", "error");
+            }
+          } catch (e) {
+            notify(String(e), "error");
+          }
+        }}
+        onOpenUpdateDialog={() => {
+          setSettingsOpen(false);
+          setUpdateDialogOpen(true);
+        }}
+        onNotify={notify}
+      />
+
+      <AppUpdateDialog
+        open={updateDialogOpen}
+        status={updateStatus}
+        onOpenChange={setUpdateDialogOpen}
+        onStartDownload={async () => {
+          try {
+            await api.startAppUpdateDownload();
+          } catch (e) {
+            notify(String(e), "error");
+          }
+        }}
+        onCancelDownload={async () => {
+          try {
+            const st = await api.cancelAppUpdate();
+            setUpdateStatus(st);
+          } catch (e) {
+            notify(String(e), "error");
+          }
+        }}
+        onApplyUpdate={async () => {
+          try {
+            await api.applyAppUpdate();
+          } catch (e) {
+            notify(String(e), "error");
+          }
+        }}
+        onSkipVersion={async (version) => {
+          try {
+            const st = await api.skipAppUpdateVersion(version);
+            setUpdateStatus(st);
+            notify(`已跳过 V${version}`, "info");
+          } catch (e) {
+            notify(String(e), "error");
+          }
+        }}
+        onExportManual={async () => {
+          try {
+            const dest = await api.exportStagedWindowsUpdate();
+            notify(`已导出至 ${dest}`, "success");
+          } catch (e) {
+            notify(String(e), "error");
+          }
+        }}
+        onRelaunchAdmin={async () => {
+          try {
+            await api.relaunchAsAdmin();
+          } catch (e) {
+            notify(String(e), "error");
+          }
+        }}
+        onRetryCheck={async () => {
+          try {
+            const st = await api.checkAppUpdate();
+            setUpdateStatus(st);
+            if (st.phase === "up_to_date") {
+              notify(`当前已是最新版本 V${st.currentVersion}`, "info");
+              setUpdateDialogOpen(false);
+            }
+          } catch (e) {
+            notify(String(e), "error");
+          }
+        }}
       />
 
       {/* Alert Confirmation: Trash Packages */}
