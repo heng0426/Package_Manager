@@ -302,10 +302,20 @@ export function HeroProfileView({
           <Chip
             size="sm"
             variant="soft"
-            color={stats.targetCount > 0 ? "accent" : "success"}
+            color={
+              stats.totalCount === 0
+                ? "default"
+                : stats.targetCount > 0
+                  ? "accent"
+                  : "success"
+            }
             className="font-mono tabular-nums"
           >
-            {stats.targetCount > 0 ? `待执行 ${stats.targetCount}` : "全部就绪"}
+            {stats.totalCount === 0
+              ? "待添加"
+              : stats.targetCount > 0
+                ? `待执行 ${stats.targetCount}`
+                : "全部已装"}
           </Chip>
         </Card.Header>
 
@@ -313,25 +323,41 @@ export function HeroProfileView({
           <Surface variant="secondary" className="grid grid-cols-2 gap-2 rounded-xl p-3">
             <div className="rounded-lg bg-surface px-2.5 py-2">
               <div className="text-[11px] text-muted">本次执行</div>
-              <div className="mt-0.5 font-mono text-[15px] font-semibold text-accent tabular-nums">
+              <div
+                className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${
+                  stats.targetCount > 0 ? "text-accent" : "text-muted"
+                }`}
+              >
                 {stats.targetCount} 项
               </div>
             </div>
             <div className="rounded-lg bg-surface px-2.5 py-2">
               <div className="text-[11px] text-muted">已装数量</div>
-              <div className="mt-0.5 font-mono text-[15px] font-semibold text-success tabular-nums">
+              <div
+                className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${
+                  stats.installedCount > 0 ? "text-success" : "text-muted"
+                }`}
+              >
                 {stats.installedCount} 项
               </div>
             </div>
             <div className="rounded-lg bg-surface px-2.5 py-2">
               <div className="text-[11px] text-muted">静默参数</div>
-              <div className="mt-0.5 font-mono text-[15px] font-semibold text-foreground tabular-nums">
+              <div
+                className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${
+                  stats.silentCount > 0 ? "text-foreground" : "text-muted"
+                }`}
+              >
                 {stats.silentCount} 项
               </div>
             </div>
             <div className="rounded-lg bg-surface px-2.5 py-2">
               <div className="text-[11px] text-muted">总计体积</div>
-              <div className="mt-0.5 font-mono text-[15px] font-semibold text-foreground tabular-nums">
+              <div
+                className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${
+                  stats.totalBytes > 0 ? "text-foreground" : "text-muted"
+                }`}
+              >
                 {formatSize(stats.totalBytes)}
               </div>
             </div>

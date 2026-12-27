@@ -219,25 +219,41 @@ export function HeroQueueView({
             <div className="grid grid-cols-2 gap-2 pt-1">
               <div className="rounded-lg bg-surface px-3 py-2">
                 <div className="text-[11px] text-muted">已完成</div>
-                <div className="mt-0.5 font-mono text-[15px] font-semibold text-success tabular-nums">
+                <div
+                  className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${
+                    completed > 0 ? "text-success" : "text-muted"
+                  }`}
+                >
                   {completed}
                 </div>
               </div>
               <div className="rounded-lg bg-surface px-3 py-2">
                 <div className="text-[11px] text-muted">进行中</div>
-                <div className="mt-0.5 font-mono text-[15px] font-semibold text-accent tabular-nums">
+                <div
+                  className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${
+                    running > 0 ? "text-accent" : "text-muted"
+                  }`}
+                >
                   {running}
                 </div>
               </div>
               <div className="rounded-lg bg-surface px-3 py-2">
                 <div className="text-[11px] text-muted">已跳过</div>
-                <div className="mt-0.5 font-mono text-[15px] font-semibold text-warning tabular-nums">
+                <div
+                  className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${
+                    skipped > 0 ? "text-warning" : "text-muted"
+                  }`}
+                >
                   {skipped}
                 </div>
               </div>
               <div className="rounded-lg bg-surface px-3 py-2">
                 <div className="text-[11px] text-muted">失败</div>
-                <div className="mt-0.5 font-mono text-[15px] font-semibold text-danger tabular-nums">
+                <div
+                  className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${
+                    failed > 0 ? "text-danger" : "text-muted"
+                  }`}
+                >
                   {failed}
                 </div>
               </div>

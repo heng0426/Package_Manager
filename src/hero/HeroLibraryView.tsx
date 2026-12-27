@@ -135,50 +135,62 @@ function PackageRowDropdown({
             else if (key === "trash") act.onTrash(pkg);
           }}
         >
-          <Dropdown.Item id="launch" textValue="打开">
-            <Play className="size-3.5 text-muted" />
-            <span>{pkg.kind === "archive" ? "系统默认打开" : "打开安装"}</span>
-          </Dropdown.Item>
-          {pkg.kind === "installer" && (
-            <Dropdown.Item id="admin" textValue="以管理员身份运行">
-              <Shield className="size-3.5 text-muted" />
-              <span>以管理员身份运行</span>
+          <Dropdown.Section>
+            <Dropdown.Item id="launch" textValue="打开">
+              <Play className="size-3.5 text-muted" />
+              <span>{pkg.kind === "archive" ? "系统默认打开" : "打开安装"}</span>
             </Dropdown.Item>
-          )}
-          {pkg.kind === "archive" && (
-            <Dropdown.Item id="extract" textValue="解压到便携目录">
-              <FolderArchive className="size-3.5 text-muted" />
-              <span>解压到便携目录</span>
+            {pkg.kind === "installer" && (
+              <Dropdown.Item id="admin" textValue="以管理员身份运行">
+                <Shield className="size-3.5 text-muted" />
+                <span>以管理员身份运行</span>
+              </Dropdown.Item>
+            )}
+            {pkg.kind === "archive" && (
+              <Dropdown.Item id="extract" textValue="解压到便携目录">
+                <FolderArchive className="size-3.5 text-muted" />
+                <span>解压到便携目录</span>
+              </Dropdown.Item>
+            )}
+          </Dropdown.Section>
+          <Separator className="my-1" />
+          <Dropdown.Section>
+            <Dropdown.Item id="inspect" textValue="启动与静默参数">
+              <SlidersHorizontal className="size-3.5 text-muted" />
+              <span>启动与静默参数</span>
             </Dropdown.Item>
-          )}
-          <Dropdown.Item id="inspect" textValue="启动与静默参数">
-            <SlidersHorizontal className="size-3.5 text-muted" />
-            <span>启动与静默参数</span>
-          </Dropdown.Item>
-          <Dropdown.Item id="profile" textValue="加入装机方案">
-            <FolderPlus className="size-3.5 text-muted" />
-            <span>加入装机方案</span>
-          </Dropdown.Item>
-          <Dropdown.Item id="move" textValue="移动到分类">
-            <FolderInput className="size-3.5 text-muted" />
-            <span>移动到分类</span>
-          </Dropdown.Item>
-          <Dropdown.Item id="rename" textValue="重命名">
-            <Pencil className="size-3.5 text-muted" />
-            <span>重命名</span>
-          </Dropdown.Item>
-          <Dropdown.Item id="reveal" textValue="在资源管理器中显示">
-            <FolderOpen className="size-3.5 text-muted" />
-            <span>在资源管理器中显示</span>
-          </Dropdown.Item>
-          <Dropdown.Item
-            id="trash"
-            variant="danger"
-            textValue="移入回收站"
-          >
-            <Trash2 className="size-3.5" />
-            <span>移入回收站</span>
-          </Dropdown.Item>
+            <Dropdown.Item id="profile" textValue="加入装机方案">
+              <FolderPlus className="size-3.5 text-muted" />
+              <span>加入装机方案</span>
+            </Dropdown.Item>
+          </Dropdown.Section>
+          <Separator className="my-1" />
+          <Dropdown.Section>
+            <Dropdown.Item id="move" textValue="移动到分类">
+              <FolderInput className="size-3.5 text-muted" />
+              <span>移动到分类</span>
+            </Dropdown.Item>
+            <Dropdown.Item id="rename" textValue="重命名">
+              <Pencil className="size-3.5 text-muted" />
+              <span>重命名</span>
+            </Dropdown.Item>
+            <Dropdown.Item id="reveal" textValue="在资源管理器中显示">
+              <FolderOpen className="size-3.5 text-muted" />
+              <span>在资源管理器中显示</span>
+            </Dropdown.Item>
+          </Dropdown.Section>
+          <Separator className="my-1" />
+          <Dropdown.Section>
+            <Dropdown.Item
+              id="trash"
+              variant="danger"
+              textValue="移入回收站"
+              className="text-danger data-[focused=true]:bg-danger-soft data-[hovered=true]:bg-danger-soft"
+            >
+              <Trash2 className="size-3.5 text-danger" />
+              <span>移入回收站</span>
+            </Dropdown.Item>
+          </Dropdown.Section>
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
@@ -413,7 +425,7 @@ const HeroSpecCard = memo(function HeroSpecCard({
         <HeroPackageIcon iconKey={pkg.iconKey} kind={pkg.kind} size="md" />
 
         <div className="min-w-0 flex-1">
-          <div className="flex h-5.5 items-center justify-between gap-2">
+          <div className="flex h-5.5 items-center justify-between gap-3">
             <span className="truncate text-[13.5px] font-semibold text-foreground">
               {pkg.displayName}
             </span>
@@ -752,101 +764,7 @@ export function HeroLibraryView(props: HeroLibraryViewProps) {
           </div>
         </div>
 
-        {/* Docked Contextual Batch Bar (when items are checked) */}
-        {selectedIds.size > 0 && (
-          <Surface
-            variant="default"
-            className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/35 bg-surface px-3.5 py-2 shadow-(--surface-shadow)"
-          >
-            <div className="flex items-center gap-2">
-              <Chip
-                size="sm"
-                variant="soft"
-                color="accent"
-                className="font-mono font-semibold tabular-nums"
-              >
-                已选 {selectedIds.size} 项
-              </Chip>
-              <Button
-                size="sm"
-                variant="ghost"
-                onPress={() => {
-                  if (allVisibleSelected) onClearSelection();
-                  else onSelectAll(filteredPackages.map((p) => p.id));
-                }}
-                className="h-7 px-2 text-xs text-muted hover:text-foreground [&_svg]:size-3.5"
-              >
-                <CheckSquare />
-                {allVisibleSelected ? "全不选" : "全选当前"}
-              </Button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                size="sm"
-                variant="primary"
-                onPress={() => {
-                  onStartBatchQueue(orderedSelectedIds, "sequential");
-                  onClearSelection();
-                }}
-                className="h-7.5 px-3 text-xs [&_svg]:size-3"
-              >
-                <Play fill="currentColor" />
-                队列安装
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onPress={() => {
-                  onStartBatchQueue(orderedSelectedIds, "parallel");
-                  onClearSelection();
-                }}
-                className="h-7.5 px-2.5 text-xs [&_svg]:size-3"
-              >
-                <Zap />
-                同时打开
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onPress={() => onBatchAddToProfile(orderedSelectedIds)}
-                className="h-7.5 px-2.5 text-xs [&_svg]:size-3"
-              >
-                <FolderPlus />
-                加入方案
-              </Button>
-              <Separator orientation="vertical" className="mx-0.5 h-4" />
-              <Tooltip>
-                <Button
-                  isIconOnly
-                  size="sm"
-                  variant="danger-soft"
-                  aria-label="批量移入回收站"
-                  onPress={() => onBatchTrash(orderedSelectedIds)}
-                  className="size-7.5 min-w-7.5 [&_svg]:size-3.5"
-                >
-                  <Trash2 />
-                </Button>
-                <Tooltip.Content>移入回收站</Tooltip.Content>
-              </Tooltip>
-              <Tooltip>
-                <Button
-                  isIconOnly
-                  size="sm"
-                  variant="ghost"
-                  aria-label="取消选择"
-                  onPress={onClearSelection}
-                  className="size-7.5 min-w-7.5 text-muted hover:text-foreground [&_svg]:size-3.5"
-                >
-                  <X />
-                </Button>
-                <Tooltip.Content>取消勾选</Tooltip.Content>
-              </Tooltip>
-            </div>
-          </Surface>
-        )}
-
-        {/* Main Catalog Viewport */}
+        {/* Main Catalog Viewport (Zero-height-shift: batch bar docks at bottom, never pushes rows down) */}
         {filteredPackages.length === 0 ? (
           <Card className="flex flex-1 items-center justify-center p-5">
             <Surface
@@ -943,7 +861,7 @@ export function HeroLibraryView(props: HeroLibraryViewProps) {
         ) : (
           <div
             ref={scrollRef}
-            className="scroll-stable min-h-0 flex-1 overflow-x-hidden overflow-y-auto pr-0.5"
+            className="scroll-stable min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1 pt-0.5"
           >
             <div ref={contentRef} className="pb-4">
               {gridWindow.topPadding > 0 && (
@@ -979,6 +897,100 @@ export function HeroLibraryView(props: HeroLibraryViewProps) {
             </div>
           </div>
         )}
+
+        {/* Docked Bottom Batch Action Bar (shown when Inspector is collapsed or single item checked — avoids duplicating Batch Staging controls) */}
+        {selectedIds.size > 0 && !(inspectorOpen && selectedPackages.length >= 2) && (
+          <Surface
+            variant="default"
+            className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/35 bg-surface px-3.5 py-2 shadow-(--surface-shadow)"
+          >
+            <div className="flex items-center gap-2">
+              <Chip
+                size="sm"
+                variant="soft"
+                color="accent"
+                className="font-mono font-semibold tabular-nums"
+              >
+                已选 {selectedIds.size} 项
+              </Chip>
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => {
+                  if (allVisibleSelected) onClearSelection();
+                  else onSelectAll(filteredPackages.map((p) => p.id));
+                }}
+                className="h-7 px-2 text-xs text-muted hover:text-foreground [&_svg]:size-3.5"
+              >
+                <CheckSquare />
+                {allVisibleSelected ? "全不选" : "全选当前"}
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                size="sm"
+                variant="primary"
+                onPress={() => {
+                  onStartBatchQueue(orderedSelectedIds, "sequential");
+                  onClearSelection();
+                }}
+                className="h-7.5 px-3 text-xs [&_svg]:size-3"
+              >
+                <Play fill="currentColor" />
+                队列安装
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  onStartBatchQueue(orderedSelectedIds, "parallel");
+                  onClearSelection();
+                }}
+                className="h-7.5 px-2.5 text-xs [&_svg]:size-3"
+              >
+                <Zap />
+                同时打开
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => onBatchAddToProfile(orderedSelectedIds)}
+                className="h-7.5 px-2.5 text-xs [&_svg]:size-3"
+              >
+                <FolderPlus />
+                加入方案
+              </Button>
+              <Separator orientation="vertical" className="mx-0.5 h-4" />
+              <Tooltip>
+                <Button
+                  isIconOnly
+                  size="sm"
+                  variant="danger-soft"
+                  aria-label="批量移入回收站"
+                  onPress={() => onBatchTrash(orderedSelectedIds)}
+                  className="size-7.5 min-w-7.5 [&_svg]:size-3.5"
+                >
+                  <Trash2 />
+                </Button>
+                <Tooltip.Content>移入回收站</Tooltip.Content>
+              </Tooltip>
+              <Tooltip>
+                <Button
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  aria-label="取消选择"
+                  onPress={onClearSelection}
+                  className="size-7.5 min-w-7.5 text-muted hover:text-foreground [&_svg]:size-3.5"
+                >
+                  <X />
+                </Button>
+                <Tooltip.Content>取消勾选</Tooltip.Content>
+              </Tooltip>
+            </div>
+          </Surface>
+        )}
       </div>
 
       {/* Right Contextual Inspector Panel */}
@@ -1000,6 +1012,7 @@ export function HeroLibraryView(props: HeroLibraryViewProps) {
             onDeselectPackage={(id) => onToggleSelect(id, false)}
             onClearSelection={onClearSelection}
             onQuickAction={onQuickAction}
+            onLaunchDefault={(pkg) => actions.onLaunch(pkg, false)}
             onLaunchAdmin={(pkg) => actions.onLaunch(pkg, true)}
             onExtractPackage={actions.onExtract}
             onSaveOverride={onSaveOverride}
