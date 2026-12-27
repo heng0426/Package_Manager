@@ -1,0 +1,275 @@
+@layer ui-sdk;
+@import "@heroui/styles";
+@import "./components/liquid-glass/liquid-glass.css";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+/* ============================================================================
+   HeroUI v3 Precision Console UI Tokens (default)
+   ============================================================================ */
+[data-ui-style="heroui"] {
+  --background: oklch(0.958 0.004 265);
+  --surface: oklch(1 0 0);
+  --surface-secondary: oklch(0.952 0.005 265);
+  --surface-tertiary: oklch(0.928 0.006 265);
+  --default: oklch(0.925 0.005 265);
+  --default-hover: oklch(0.89 0.007 265);
+  --fill: oklch(0.956 0.005 265);
+  --fill-hover: oklch(0.932 0.006 265);
+  --accent: oklch(0.575 0.205 256);
+  --border: oklch(0.885 0.006 265);
+  --separator: oklch(0.905 0.006 265);
+  --field-border-width: 1px;
+  --field-border: oklch(0.875 0.007 265);
+  --field-border-hover: oklch(0.78 0.012 265);
+  --field-border-focus: var(--accent);
+  --surface-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 1px 3px 0 rgba(15, 23, 42, 0.05);
+  --tooltip-delay: 350ms;
+  --tooltip-close-delay: 140ms;
+}
+
+.dark[data-ui-style="heroui"],
+[data-ui-style="heroui"].dark {
+  --background: oklch(0.135 0.007 265);
+  --surface: oklch(0.188 0.009 265);
+  --surface-secondary: oklch(0.232 0.01 265);
+  --surface-tertiary: oklch(0.272 0.011 265);
+  --overlay: oklch(0.21 0.01 265);
+  --default: oklch(0.268 0.011 265);
+  --default-hover: oklch(0.312 0.012 265);
+  --fill: oklch(0.238 0.01 265);
+  --fill-hover: oklch(0.272 0.011 265);
+  --accent: oklch(0.675 0.182 256);
+  --border: oklch(0.285 0.011 265);
+  --separator: oklch(0.255 0.01 265);
+  --field-border-width: 1px;
+  --field-border: oklch(0.315 0.012 265);
+  --field-border-hover: oklch(0.41 0.014 265);
+  --field-border-focus: var(--accent);
+  --surface-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 6px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* ============================================================================
+   Preserved Classic Liquid Glass Theme Tokens (strictly isolated)
+   ============================================================================ */
+[data-ui-style="glass"] {
+  --bg-canvas: #eef2f7;
+  --bg-sidebar: rgba(247, 249, 253, 0.74);
+  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-surface-hover: rgba(255, 255, 255, 0.92);
+  --bg-surface-secondary: rgba(142, 142, 147, 0.14);
+  --bg-glass: rgba(255, 255, 255, 0.76);
+  --bg-pill-dark: rgba(28, 28, 30, 0.88);
+  --text-primary: #1c1c1e;
+  --text-secondary: #636366;
+  --text-tertiary: #8e8e93;
+  --accent: #007aff;
+  --accent-hover: #0066d6;
+  --accent-soft: rgba(0, 122, 255, 0.12);
+  --green: #34c759;
+  --green-soft: rgba(52, 199, 89, 0.14);
+  --orange: #ff9500;
+  --orange-soft: rgba(255, 149, 0, 0.14);
+  --red: #ff3b30;
+  --red-soft: rgba(255, 59, 48, 0.12);
+  --border: rgba(60, 60, 67, 0.11);
+  --hairline: rgba(60, 60, 67, 0.08);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --shadow-card-hover: 0 4px 16px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-float: 0 14px 38px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-menu: 0 12px 32px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(60, 60, 67, 0.08);
+}
+
+[data-ui-style="glass"].dark,
+[data-ui-style="glass"][data-theme="dark"] {
+  --bg-canvas: #0b0e14;
+  --bg-sidebar: rgba(18, 22, 30, 0.76);
+  --bg-surface: rgba(22, 27, 36, 0.78);
+  --bg-surface-hover: rgba(30, 36, 48, 0.9);
+  --bg-surface-secondary: rgba(255, 255, 255, 0.1);
+  --bg-glass: rgba(22, 27, 36, 0.78);
+  --bg-pill-dark: rgba(28, 32, 42, 0.92);
+  --text-primary: #f5f5f7;
+  --text-secondary: #aeaeb2;
+  --text-tertiary: #7c828d;
+  --accent: #0a84ff;
+  --accent-hover: #3399ff;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+  --green: #30d158;
+  --green-soft: rgba(48, 209, 88, 0.16);
+  --orange: #ff9f0a;
+  --orange-soft: rgba(255, 159, 10, 0.16);
+  --red: #ff453a;
+  --red-soft: rgba(255, 69, 58, 0.16);
+  --border: rgba(255, 255, 255, 0.11);
+  --hairline: rgba(255, 255, 255, 0.07);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-float: 0 16px 44px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --shadow-menu: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+}
+
+[data-ui-style="heroui"] body,
+[data-ui-style="heroui"] #root {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+[data-ui-style="glass"] body,
+[data-ui-style="glass"] #root {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+}
+
+/* Remove raw focus outlines on mouse click while keeping keyboard focus-visible rings */
+input:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll-stable {
+  scrollbar-gutter: stable;
+}
+
+/* Crisp desktop HeroUI refinements */
+@layer components {
+  [data-ui-style="heroui"] .chip--sm {
+    padding-inline: 0.5rem;
+  }
+}
+
+[data-ui-style="heroui"] .card {
+  border-radius: 1rem;
+}
+
+[data-ui-style="heroui"] .tabs__tab {
+  white-space: nowrap;
+}
+
+[data-ui-style="heroui"] .button--secondary,
+[data-ui-style="heroui"] .button--tertiary {
+  --button-fg: var(--foreground);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--border) 75%, transparent);
+}
+
+[data-ui-style="heroui"] .select__trigger--secondary,
+[data-ui-style="heroui"] .search-field--secondary .search-field__group {
+  border: 1px solid var(--field-border);
+}
+
+/* Preserved Classic Liquid Glass surfaces & ambient background */
+[data-ui-style="glass"] .app-ambient-bg {
+  background-color: #eef2f7;
+  background-image:
+    radial-gradient(60% 45% at 12% 0%, rgba(0, 122, 255, 0.11) 0%, transparent 70%),
+    radial-gradient(50% 42% at 88% 6%, rgba(94, 92, 230, 0.09) 0%, transparent 72%),
+    radial-gradient(55% 45% at 50% 100%, rgba(52, 199, 89, 0.06) 0%, transparent 72%);
+}
+
+[data-ui-style="glass"].dark .app-ambient-bg {
+  background-color: #0b0e14;
+  background-image:
+    radial-gradient(60% 45% at 12% 0%, rgba(10, 132, 255, 0.18) 0%, transparent 70%),
+    radial-gradient(50% 42% at 88% 6%, rgba(94, 92, 230, 0.14) 0%, transparent 72%),
+    radial-gradient(55% 45% at 50% 100%, rgba(48, 209, 88, 0.08) 0%, transparent 72%);
+}
+
+[data-ui-style="glass"] .ios-glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+
+[data-ui-style="glass"] .ios-sidebar {
+  background: var(--bg-sidebar);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+
+[data-ui-style="glass"] .ios-card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-card);
+  transition: background-color 0.18s ease, box-shadow 0.2s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+[data-ui-style="glass"] .ios-card:hover {
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--border);
+}
+
+[data-ui-style="glass"] .ios-card-selected {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-card-hover) !important;
+}
+
+.ios-squircle {
+  border-radius: 22%;
+}
+
+/* Clean themed scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+[data-ui-style="heroui"] ::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--muted) 32%, transparent);
+  border-radius: 999px;
+}
+
+[data-ui-style="heroui"] ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--muted) 56%, transparent);
+}
+
+[data-ui-style="glass"] ::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+[data-ui-style="glass"] *:hover::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 136, 0.28);
+}
+
+[data-ui-style="glass"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 136, 0.45);
+}

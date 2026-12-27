@@ -1,13 +1,32 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-import type { ThemeMode } from "../types";
+import type { ThemeMode, UiStyle } from "../types";
 
 const THEME_STORAGE_KEY = "pkgmgr.theme";
+const UI_STYLE_STORAGE_KEY = "pkgmgr.uiStyle";
 
 export function readCachedThemeMode(): ThemeMode {
-  const saved = localStorage.getItem(THEME_STORAGE_KEY);
-  return saved === "light" || saved === "dark" || saved === "system"
-    ? saved
-    : "system";
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    return saved === "light" || saved === "dark" || saved === "system"
+      ? saved
+      : "system";
+  } catch {
+    return "system";
+  }
+}
+
+export function readCachedUiStyle(): UiStyle {
+  try {
+    return localStorage.getItem(UI_STYLE_STORAGE_KEY) === "glass"
+      ? "glass"
+      : "heroui";
+  } catch {
+    return "heroui";
+  }
+}
+
+export function normalizeUiStyle(raw: string | undefined | null): UiStyle {
+  return raw === "glass" ? "glass" : "heroui";
 }
 
 function getSystemDark(): boolean {
@@ -28,9 +47,16 @@ export function useTheme(mode: ThemeMode) {
     mode === "system" ? (systemDark ? "dark" : "light") : mode;
 
   useLayoutEffect(() => {
-    localStorage.setItem(THEME_STORAGE_KEY, mode);
-    document.documentElement.dataset.theme = resolved;
-    document.documentElement.classList.toggle("dark", resolved === "dark");
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch {
+      // ignore storage failures
+    }
+    const root = document.documentElement;
+    root.dataset.theme = resolved;
+    root.classList.toggle("dark", resolved === "dark");
+    root.classList.toggle("light", resolved !== "dark");
+    root.style.colorScheme = resolved;
   }, [mode, resolved]);
 
   return resolved;

@@ -88,6 +88,8 @@ pub struct AppConfig {
     pub default_archive_action: ArchiveAction,
     #[serde(default = "default_theme")]
     pub theme: String,
+    #[serde(default = "default_ui_style")]
+    pub ui_style: String,
     #[serde(default)]
     pub profiles: Vec<DeployProfile>,
     #[serde(default)]
@@ -102,12 +104,17 @@ fn default_theme() -> String {
     "system".to_string()
 }
 
+fn default_ui_style() -> String {
+    "heroui".to_string()
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
             portable_extract_root: default_portable_root(),
             default_archive_action: ArchiveAction::Open,
             theme: default_theme(),
+            ui_style: default_ui_style(),
             profiles: Vec::new(),
             package_overrides: HashMap::new(),
         }

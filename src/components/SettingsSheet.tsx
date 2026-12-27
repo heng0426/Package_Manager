@@ -5,10 +5,12 @@ import {
   Download,
   FolderOpen,
   Globe,
+  Layers,
   Monitor,
   Moon,
   RefreshCw,
   SlidersHorizontal,
+  Sparkles,
   Sun,
 } from "lucide-react";
 import { Switch } from "@/components/liquid-glass/controls/Switch";
@@ -32,17 +34,20 @@ import type {
   ProxyConfig,
   ProxyMode,
   ThemeMode,
+  UiStyle,
 } from "../types";
 
 interface SettingsSheetProps {
   open: boolean;
   repoPath: string;
   config: AppConfig;
+  uiStyle: UiStyle;
   appPrefs: AppPrefs;
   updateStatus: AppUpdateStatus | null;
   onClose: () => void;
   onSwitchRepo: (path: string) => void;
   onUpdateConfig: (next: AppConfig) => void;
+  onChangeUiStyle: (next: UiStyle) => void;
   onSaveProxy: (proxy: ProxyConfig) => Promise<void>;
   onSaveAutoCheck: (autoCheck: boolean) => Promise<void>;
   onCheckUpdate: () => Promise<void>;
@@ -54,11 +59,13 @@ export function SettingsSheet({
   open,
   repoPath,
   config,
+  uiStyle,
   appPrefs,
   updateStatus,
   onClose,
   onSwitchRepo,
   onUpdateConfig,
+  onChangeUiStyle,
   onSaveProxy,
   onSaveAutoCheck,
   onCheckUpdate,
@@ -144,6 +151,24 @@ export function SettingsSheet({
         </GlassDialogDescription>
 
         <div className="-mx-[22px] mt-4 min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-[22px] pt-1 pb-2">
+          {/* UI Style Switcher */}
+          <div>
+            <label className="mb-1.5 block text-[12px] font-semibold opacity-70">
+              界面风格（一键切换）
+            </label>
+            <GlassTabs<UiStyle>
+              aria-label="界面风格"
+              size="sm"
+              value={uiStyle}
+              onValueChange={onChangeUiStyle}
+              highlightClassName="bg-white dark:bg-[#232A38]"
+              options={[
+                { value: "heroui", label: "HeroUI 控制台", icon: <Sparkles /> },
+                { value: "glass", label: "液态玻璃（经典版）", icon: <Layers /> },
+              ]}
+            />
+          </div>
+
           {/* Repo Path */}
           <div>
             <label className="mb-1.5 block text-[12px] font-semibold opacity-70">

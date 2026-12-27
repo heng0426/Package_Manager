@@ -2,7 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { setGlassTempo } from "@/components/liquid-glass/engine";
 import App from "./App";
-import "./styles/ios-tokens.css";
+import "./index.css";
 
 setGlassTempo("quick");
 
