@@ -1,6 +1,7 @@
 export type PackageKind = "installer" | "archive" | "registry";
 export type ArchiveAction = "open" | "extract";
 export type ThemeMode = "system" | "light" | "dark";
+export type UiStyle = "heroui" | "glass";
 export type ViewMode = "grid" | "list";
 export type SortKey = "name" | "size" | "modified";
 export type InstalledFilter = "all" | "uninstalled" | "installed";
@@ -57,6 +58,7 @@ export interface AppConfig {
   portableExtractRoot: string;
   defaultArchiveAction: ArchiveAction;
   theme: ThemeMode;
+  uiStyle?: UiStyle;
   profiles: DeployProfile[];
   packageOverrides: Record<string, PackageOverride>;
 }

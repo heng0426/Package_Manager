@@ -6,14 +6,20 @@
     <title>软件仓库 · Package Manager</title>
     <script>
       (function () {
-        var mode = localStorage.getItem("pkgmgr.theme") || "system";
-        var dark =
-          mode === "dark" ||
-          (mode === "system" &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches);
-        var root = document.documentElement;
-        root.dataset.theme = dark ? "dark" : "light";
-        root.classList.toggle("dark", dark);
+        try {
+          var mode = localStorage.getItem("pkgmgr.theme") || "system";
+          var dark =
+            mode === "dark" ||
+            (mode === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var root = document.documentElement;
+          root.dataset.theme = dark ? "dark" : "light";
+          root.classList.toggle("dark", dark);
+          root.classList.toggle("light", !dark);
+          root.style.colorScheme = dark ? "dark" : "light";
+          var uiStyle = localStorage.getItem("pkgmgr.uiStyle");
+          root.setAttribute("data-ui-style", uiStyle === "glass" ? "glass" : "heroui");
+        } catch (e) {}
       })();
     </script>
   </head>
