@@ -174,9 +174,6 @@ export function HeroSettingsView({
       <Card className="p-5">
         <Card.Header className="min-h-8 flex-row items-center justify-between gap-3">
           <Card.Title className="text-[15px]">外观与界面风格</Card.Title>
-          <Chip size="sm" variant="soft" color="accent">
-            实时切换
-          </Chip>
         </Card.Header>
 
         <Card.Content className="space-y-4 pt-2">

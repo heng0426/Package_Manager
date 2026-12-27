@@ -468,20 +468,26 @@ export function HeroAddToProfileModal({
             )}
 
             <div className="flex items-center gap-2 pt-1">
-              <Input
+              <TextField
+                fullWidth
                 variant="secondary"
                 value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && newName.trim()) {
-                    onCreateAndAdd(newName.trim(), activeIds);
-                    onClose();
-                  }
-                }}
-                placeholder="或输入新方案名称..."
+                onChange={setNewName}
                 aria-label="新方案名称"
-                className="h-9 flex-1 text-[13px]"
-              />
+                className="min-w-0 flex-1"
+              >
+                <Input
+                  variant="secondary"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && newName.trim()) {
+                      onCreateAndAdd(newName.trim(), activeIds);
+                      onClose();
+                    }
+                  }}
+                  placeholder="或输入新方案名称..."
+                  className="h-9 text-[13px]"
+                />
+              </TextField>
               <Button
                 size="sm"
                 variant="primary"

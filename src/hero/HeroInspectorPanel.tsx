@@ -62,6 +62,7 @@ interface HeroInspectorPanelProps {
   onDeselectPackage: (id: string) => void;
   onClearSelection: () => void;
   onQuickAction: (pkg: PackageItem) => void;
+  onLaunchDefault: (pkg: PackageItem) => void;
   onLaunchAdmin: (pkg: PackageItem) => void;
   onExtractPackage: (pkg: PackageItem) => void;
   onSaveOverride: (pkgId: string, ov: PackageOverride | null) => void;
@@ -92,6 +93,7 @@ export function HeroInspectorPanel({
   onDeselectPackage,
   onClearSelection,
   onQuickAction,
+  onLaunchDefault,
   onLaunchAdmin,
   onExtractPackage,
   onSaveOverride,
@@ -315,12 +317,18 @@ export function HeroInspectorPanel({
 
   // Mode 1: Single Package Inspector & Inline Launch Config
   if (focusedPkg) {
+    const effectiveArchiveAction =
+      initialOv?.archiveAction ?? defaultArchiveAction;
     const primaryActionLabel =
       focusedPkg.kind === "archive"
-        ? (initialOv?.archiveAction ?? defaultArchiveAction) === "extract"
+        ? effectiveArchiveAction === "extract"
           ? "解压到便携目录"
           : "系统默认打开"
         : "打开安装";
+    const trimmedExtractRoot = portableExtractRoot.trim().replace(/\\+$/, "");
+    const previewExtractPath = trimmedExtractRoot
+      ? `${trimmedExtractRoot}\\${extractSubdir.trim() || focusedPkg.displayName}`
+      : "";
 
     return (
       <Card className="flex h-full flex-col overflow-hidden p-0">
@@ -444,17 +452,28 @@ export function HeroInspectorPanel({
                   管理员运行
                 </Button>
               )}
-              {focusedPkg.kind === "archive" && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => onExtractPackage(focusedPkg)}
-                  className="[&_svg]:size-3.5"
-                >
-                  <FolderArchive />
-                  解压目录
-                </Button>
-              )}
+              {focusedPkg.kind === "archive" &&
+                (effectiveArchiveAction === "extract" ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => onLaunchDefault(focusedPkg)}
+                    className="[&_svg]:size-3.5"
+                  >
+                    <Play fill="currentColor" />
+                    默认打开
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => onExtractPackage(focusedPkg)}
+                    className="[&_svg]:size-3.5"
+                  >
+                    <FolderArchive />
+                    解压便携目录
+                  </Button>
+                ))}
               <Button
                 size="sm"
                 variant="secondary"
@@ -636,18 +655,20 @@ export function HeroInspectorPanel({
                         aria-label="解压子目录名"
                         className="h-8.5 w-full font-mono text-xs"
                       />
-                      <Tooltip>
-                        <Tooltip.Trigger className="block max-w-full truncate">
-                          <span className="font-mono text-[11px] text-muted">
-                            {portableExtractRoot}\
-                            {extractSubdir || focusedPkg.displayName}
-                          </span>
-                        </Tooltip.Trigger>
-                        <Tooltip.Content>
-                          {portableExtractRoot}\
-                          {extractSubdir || focusedPkg.displayName}
-                        </Tooltip.Content>
-                      </Tooltip>
+                      {previewExtractPath ? (
+                        <Tooltip>
+                          <Tooltip.Trigger className="block max-w-full truncate">
+                            <span className="font-mono text-[11px] text-muted">
+                              {previewExtractPath}
+                            </span>
+                          </Tooltip.Trigger>
+                          <Tooltip.Content>{previewExtractPath}</Tooltip.Content>
+                        </Tooltip>
+                      ) : (
+                        <div className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                          未配置解压根目录，请先在「应用设置」中指定
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -746,19 +767,19 @@ export function HeroInspectorPanel({
           <div className="grid grid-cols-3 gap-1.5 pt-0.5">
             <div className="rounded-lg bg-surface px-2 py-1.5 text-center">
               <div className="text-[10.5px] text-muted">待装</div>
-              <div className="font-mono text-[13px] font-semibold text-accent tabular-nums">
+              <div className="mt-0.5 flex h-5 items-center justify-center font-mono text-[12.5px] font-semibold text-accent tabular-nums">
                 {uninstalledCount}
               </div>
             </div>
             <div className="rounded-lg bg-surface px-2 py-1.5 text-center">
               <div className="text-[10.5px] text-muted">已装</div>
-              <div className="font-mono text-[13px] font-semibold text-success tabular-nums">
+              <div className="mt-0.5 flex h-5 items-center justify-center font-mono text-[12.5px] font-semibold text-success tabular-nums">
                 {installedCount}
               </div>
             </div>
             <div className="rounded-lg bg-surface px-2 py-1.5 text-center">
               <div className="text-[10.5px] text-muted">体积</div>
-              <div className="truncate font-mono text-[12px] font-semibold text-foreground tabular-nums">
+              <div className="mt-0.5 flex h-5 items-center justify-center truncate font-mono text-[12px] font-semibold text-foreground tabular-nums">
                 {formatSize(totalSizeBytes)}
               </div>
             </div>
